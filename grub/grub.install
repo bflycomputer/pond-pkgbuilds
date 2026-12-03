@@ -4,12 +4,9 @@ _update_esp() {
   local efi=/boot/efi/EFI new=/usr/lib/grub/x86_64-efi/monolithic/grubx64.efi uuid path
   [ -f $efi/pond/grubx64.efi ] || return 1
 
-  # Migration: grub-mkstandalone loaders had this config built in.
-  if [ ! -s $efi/pond/grub.cfg ]; then
-    uuid=$(grub-probe --target=fs_uuid /boot/grub) && path=$(grub-mkrelpath /boot/grub) || return 1
-    printf 'search --no-floppy --fs-uuid --set=root %s\nconfigfile ($root)%s/grub.cfg\n' "$uuid" "$path" > $efi/pond/grub.cfg
-  fi
-  
+  uuid=$(grub-probe --target=fs_uuid /boot/grub) && path=$(grub-mkrelpath /boot/grub) || return 1
+  printf 'search.fs_uuid %s root\nset prefix=($root)%s\nconfigfile $prefix/grub.cfg\n' "$uuid" "$path" > $efi/pond/grub.cfg
+
   # BOOTX64.EFI may belong to another system: update it only if it is our copy.
   cmp -s $efi/pond/grubx64.efi $efi/BOOT/BOOTX64.EFI && cp $new $efi/BOOT/BOOTX64.EFI
   cp $new $efi/pond/grubx64.efi
