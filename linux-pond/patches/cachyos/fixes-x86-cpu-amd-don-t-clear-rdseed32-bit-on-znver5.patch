@@ -12,10 +12,10 @@ CachyOS-Branch: fixes
 # Signed-off-by: Eric Naim <dnaim@cachyos.org>
 ---
 diff --git a/arch/x86/kernel/cpu/amd.c b/arch/x86/kernel/cpu/amd.c
-index 9edc08b867ca..9c6c26e2fcac 100644
+index 0ad06dcc0735..2efce3cd4735 100644
 --- a/arch/x86/kernel/cpu/amd.c
 +++ b/arch/x86/kernel/cpu/amd.c
-@@ -1049,11 +1049,8 @@ static const struct x86_cpu_id zen5_rdseed_microcode[] = {
+@@ -1049,11 +1049,9 @@ static const struct x86_cpu_id zen5_rdseed_microcode[] = {
  
  static void init_amd_zen5(struct cpuinfo_x86 *c)
  {
@@ -25,7 +25,8 @@ index 9edc08b867ca..9c6c26e2fcac 100644
 -		pr_emerg_once("RDSEED32 is broken. Disabling the corresponding CPUID bit.\n");
 -	}
 +	if (!x86_match_min_microcode_rev(zen5_rdseed_microcode))
-+		pr_emerg_once("RDSEED32 is broken. Please update your firmware.\n");
++		pr_emerg_once("RDSEED32 is broken. Please update your firmware.
++");
  
  	if (cpu_has(c, X86_FEATURE_INVLPGB) &&
  	    !cpu_has(c, X86_FEATURE_TLBSYNC_SFW_NO))
