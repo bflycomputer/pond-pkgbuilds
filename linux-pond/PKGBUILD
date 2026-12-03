@@ -380,6 +380,9 @@ prepare() {
     echo "Enabling lockdown in EFI Secure Boot mode..."
     scripts/config -e LOCK_DOWN_IN_EFI_SECURE_BOOT
 
+    echo "Disabling the machine keyring and ACPI table upgrades..."
+    scripts/config -d INTEGRITY_MACHINE_KEYRING -d ACPI_TABLE_UPGRADE
+
     ### Selecting the CPU scheduler
     case "$_cpusched" in
         cachyos|bore|hardened) scripts/config -e SCHED_BORE;;
@@ -551,6 +554,8 @@ prepare() {
     diff -u ../config .config || :
     grep -qx 'CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y' .config ||
         _die "CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT is not set."
+    ! grep -qE '^CONFIG_(INTEGRITY_MACHINE_KEYRING|ACPI_TABLE_UPGRADE)=' .config ||
+        _die "CONFIG_INTEGRITY_MACHINE_KEYRING or CONFIG_ACPI_TABLE_UPGRADE is set."
 
     ### Prepared version
     make -s kernelrelease > version
