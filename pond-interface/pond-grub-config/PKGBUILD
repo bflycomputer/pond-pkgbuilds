@@ -1,29 +1,29 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 pkgname=pond-grub-config
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc='Pond GRUB configuration, theme and menu integration'
 arch=('any')
 url='https://github.com/bflycomputer/pond-interface'
 license=('BSD-3-Clause' 'OFL-1.1')
 depends=('grub' 'os-prober')
-_commit=1aa5f4a76692bd9281c3eed9b2012f505bc80eed
+_commit=f55da1332a490756dcf555d0c83fb3dea371be71
 source=("pond-interface-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
         'pond-grub.hook'
         'pond-grub-update')
-sha256sums=('8ad7acd934f7d9d4bb29550bf0b2a7e3c4402db10eb6492bed402a4b48da2044'
+sha256sums=('242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9'
             '4bc2609cd458a46d99f2c17f41dbcc9261d5d948de1363d0196e64a3fc20a377'
             '96a677eeac179484c1c0c6611d4c2ef1dd728078893bc84c792b8653f69883fe')
 
 package() {
   cd "pond-interface-$_commit/grub"
   local theme_dir="$pkgdir/usr/share/grub/themes/pond"
-  install -d "$theme_dir/f" "$theme_dir/assets"
+  install -d "$theme_dir/assets"
   install -m644 layouts/*.txt "$theme_dir/"
-  install -m644 assets/fonts/*.pf2 "$theme_dir/f/"
   cp -r assets/[0-9]* "$theme_dir/assets/"
   install -Dm644 grub.default "$pkgdir/etc/default/grub.d/10-pond.cfg"
   install -Dm755 05_pond_theme "$pkgdir/etc/grub.d/05_pond_theme"
+  install -Dm755 06_pond_secure_boot "$pkgdir/etc/grub.d/06_pond_secure_boot"
   install -Dm644 "$srcdir/pond-grub.hook" "$pkgdir/usr/share/libalpm/hooks/pond-grub.hook"
   install -Dm755 "$srcdir/pond-grub-update" "$pkgdir/usr/share/libalpm/scripts/pond-grub-update"
   install -Dm644 ../LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

@@ -1,6 +1,6 @@
 pkgbase = pond-grub-config
 	pkgdesc = Pond GRUB configuration, theme and menu integration
-	pkgver = 0.1.1
+	pkgver = 0.1.3
 	pkgrel = 1
 	url = https://github.com/bflycomputer/pond-interface
 	arch = any
@@ -8,10 +8,10 @@ pkgbase = pond-grub-config
 	license = OFL-1.1
 	depends = grub
 	depends = os-prober
-	source = pond-interface-f82fa52dcc6a48c4b887c95fd44f03f98080ca6b.tar.gz::https://github.com/bflycomputer/pond-interface/archive/f82fa52dcc6a48c4b887c95fd44f03f98080ca6b.tar.gz
+	source = pond-interface-f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz::https://github.com/bflycomputer/pond-interface/archive/f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz
 	source = pond-grub.hook
 	source = pond-grub-update
-	sha256sums = 06f266f97c6b880d5d7df6532a3cccbd112e373a8c9b01696dbb2c1fad66580e
+	sha256sums = 242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9
 	sha256sums = 4bc2609cd458a46d99f2c17f41dbcc9261d5d948de1363d0196e64a3fc20a377
 	sha256sums = 96a677eeac179484c1c0c6611d4c2ef1dd728078893bc84c792b8653f69883fe
 
