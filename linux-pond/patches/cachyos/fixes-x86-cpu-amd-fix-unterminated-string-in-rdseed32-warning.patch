@@ -1,0 +1,35 @@
+From: xz <xz-dev@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:35:41 +0800
+Subject: x86/cpu/amd: Fix unterminated string in RDSEED32 warning
+CachyOS-Branch: fixes
+
+# The 7.3 cherry-pick 90bbd26b339b ("x86/cpu/amd: Don't clear RDSEED32
+# bit on znver5") ended up with a literal newline inside the printk
+# string instead of an escaped \n:
+#
+# 	pr_emerg_once("RDSEED32 is broken. Please update your firmware.
+# 	");
+#
+# which makes the tree unbuildable:
+#
+# 	arch/x86/kernel/cpu/amd.c:1055:3: error: unterminated function-like macro invocation
+#
+# The same patch on the 7.2 and 7.4 branches carries the correctly
+# escaped string. Restore it.
+#
+# Signed-off-by: xz <xiangzhedev@gmail.com>
+---
+diff --git a/arch/x86/kernel/cpu/amd.c b/arch/x86/kernel/cpu/amd.c
+index 2efce3cd4735..3626dedbef9a 100644
+--- a/arch/x86/kernel/cpu/amd.c
++++ b/arch/x86/kernel/cpu/amd.c
+@@ -1050,8 +1050,7 @@ static const struct x86_cpu_id zen5_rdseed_microcode[] = {
+ static void init_amd_zen5(struct cpuinfo_x86 *c)
+ {
+ 	if (!x86_match_min_microcode_rev(zen5_rdseed_microcode))
+-		pr_emerg_once("RDSEED32 is broken. Please update your firmware.
+-");
++		pr_emerg_once("RDSEED32 is broken. Please update your firmware.\n");
+ 
+ 	if (cpu_has(c, X86_FEATURE_INVLPGB) &&
+ 	    !cpu_has(c, X86_FEATURE_TLBSYNC_SFW_NO))
