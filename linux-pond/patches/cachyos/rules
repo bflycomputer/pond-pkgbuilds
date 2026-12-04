@@ -35,6 +35,8 @@ drop Revert "iommu/amd: Force identity mode for selected GPUs only"
 drop kbuild: Add GCC SMS-based modulo scheduling
 drop Kbuild: Enable LLVM machine pipeliner
 
+drop kbuild: AutoFDO: Disable Profi (-fno-sample-profile-use-profi)
+
 # Duplicate: mainline's install-extmod-build has packaged the tool since 7.2,
 # and this recipe copies it itself.
 drop kbuild: add resolve_btfids to pacman PKGBUILD
