@@ -145,12 +145,12 @@ _pkgsuffix="pond-lts"
 
 pkgbase="linux-$_pkgsuffix"
 _major=6.18
-_minor=65
+_minor=66
 #_minorc=$((_minor+1))
 #_rcver=rc8
 pkgver=${_major}.${_minor}
 _tagrel=1
-pkgrel=1
+pkgrel=2
 _stable=${_major}.${_minor}
 #_stable=${_major}
 #_stablerc=${_major}-${_rcver}
@@ -186,7 +186,7 @@ makedepends=(
 )
 
 _patchsource="https://raw.githubusercontent.com/cachyos/kernel-patches/master/${_major}"
-_nv_ver=620.73.04
+_nv_ver=620.85.02
 _nv_pkg="NVIDIA-Linux-x86_64-${_nv_ver}"
 _nv_open_pkg="NVIDIA-kernel-module-source-${_nv_ver}"
 _nv_580xx_ver=580.196.07
@@ -829,7 +829,7 @@ for _p in "${pkgname[@]}"; do
     }"
 done
 
-b2sums=('3a643179c5f5e59582fe43b4d8c4d86db470b7bd7324fe4ae2b3a34037b4002806bc05ab263fd850ad6f22e3f3f33af7e755af0d144b258eae8131ccb4441f05'
+b2sums=('a41ac45b1013efd1ddb62afb37a24dd6ff191b6f38864083033391671efcfab0a40e045c407367a457615cda67426155e1387a66ec159ebda777428b75f2be4c'
         'SKIP'
         '9438e93f63a9c0190dd6db388d71d5952e8fa85ee2d25247bc8febca52aba489a77f74d37ab46160cb5435f1bfea5c6251d1f6b02d51a2c13a815836571faed1'
-        '390d1761b0ac3db00db8c8de4fa249aded45f67dcd7ff55d995910862fc968761bedae1f9f0191471c4cbc6bbae76b371c99847c4bbf8789a50fce8e56f49d5a')
+        '485afc639ad2ea8d28c31e3aed68377789d312cbc62dd0ded2a10bde92767c34bc9c0cddd129b16f28a2035464290fc20f9b0790e002cb65fe851db95c958a2c')
