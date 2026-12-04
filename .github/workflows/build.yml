@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ startsWith(inputs.package_path, 'linux-pond') && 'ubuntu-latest-32core' || 'ubuntu-latest' }}
     outputs:
       package_base: ${{ steps.package.outputs.base }}
     container:
