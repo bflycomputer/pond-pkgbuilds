@@ -20,7 +20,7 @@ pkgbase = pond-pm
 	depends = polkit
 	depends = util-linux
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=ba3b35b18ced42e044ea55734e7694083e3b024a
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=f92d818f1341f186993245f056c2d6927957c9b1
 	sha256sums = SKIP
 
 pkgname = pond-pm

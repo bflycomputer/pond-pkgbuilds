@@ -11,7 +11,7 @@ depends=('pond-pm' 'pond-launcher' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'paru' '
 makedepends=('cargo' 'git' 'pkgconf' 'nodejs' 'npm')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
-_commit=ba3b35b18ced42e044ea55734e7694083e3b024a
+_commit=f92d818f1341f186993245f056c2d6927957c9b1
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
