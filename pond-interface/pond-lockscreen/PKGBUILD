@@ -1,7 +1,7 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-lockscreen
-pkgver=0.2.2
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Pond session lock and SDDM greeter'
 arch=('x86_64')
@@ -10,6 +10,7 @@ license=('BSD-3-Clause')
 depends=(
   'coreutils'
   'glibc'
+  'grep'
   'libgcc'
   'libstdc++'
   'networkmanager-qt'
@@ -27,9 +28,9 @@ depends=(
 )
 makedepends=('cmake' 'ninja')
 
-_commit=7825829b44dea6a6a0fba1c3d1c5440bec1e00ed
+_commit=f55da1332a490756dcf555d0c83fb3dea371be71
 source=("pond-interface-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('8c0cf0dc82af912b8707b96086c47d13e7a30ed6fca04245edecb41e92efdaef')
+sha256sums=('242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9')
 
 build() {
   cmake -S "pond-interface-$_commit" -B build -G Ninja \
@@ -45,6 +46,8 @@ package() {
   find lockscreen -type f \( -name '*.qml' -o -name '*.js' -o -name '*.png' -o -name '*.svg' \) \
     -exec install -Dm644 '{}' "$destination/{}" \;
   install -Dm644 lockscreen/greeter/{metadata.desktop,niri.kdl} -t "$destination/lockscreen/greeter"
+  install -Dm755 lockscreen/greeter/compositor -t "$destination/lockscreen/greeter"
+  install -Dm644 lockscreen/greeter/tmpfiles.conf "$pkgdir/usr/lib/tmpfiles.d/pond-lockscreen.conf"
   install -Dm644 lockscreen/greeter/sddm.conf "$pkgdir/usr/lib/sddm/sddm.conf.d/pond-lockscreen.conf"
   install -Dm755 "$srcdir/build/libpond_system.so" "$srcdir/build/Pond/System/libpond_systemplugin.so" \
     -t "$pkgdir/usr/lib/qt6/qml/Pond/System"

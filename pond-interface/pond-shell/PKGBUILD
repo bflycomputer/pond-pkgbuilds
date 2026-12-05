@@ -1,7 +1,7 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-shell
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Pond desktop shell for niri'
 arch=('any')
@@ -48,9 +48,9 @@ backup=(
   'etc/xdg/gtk-4.0/settings.ini'
 )
 
-_commit=3ce41ea5a99ce60c653c44d28f5a28704427cc79
+_commit=f55da1332a490756dcf555d0c83fb3dea371be71
 source=("pond-interface-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('e1a899c43f0970776d981e6780c7d7773d74661697b2174d51b93f40727521b9')
+sha256sums=('242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9')
 
 package() {
   cd "pond-interface-$_commit"
@@ -69,6 +69,7 @@ package() {
   install -Dm644 config/niri/shell/*.kdl -t "$pkgdir$defaults/niri/shell"
 
   install -Dm644 config/kitty/etc/kitty.conf "$pkgdir/etc/xdg/kitty/kitty.conf"
+  install -Dm644 config/kitty/agent-status.py -t "$pkgdir$defaults/kitty"
 
   install -Dm644 config/fastfetch/config.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
   install -Dm644 config/fastfetch/butterfly.png "$pkgdir$defaults/fastfetch/butterfly.png"

@@ -1,6 +1,6 @@
 pkgbase = pond-lockscreen
 	pkgdesc = Pond session lock and SDDM greeter
-	pkgver = 0.2.2
+	pkgver = 0.3.0
 	pkgrel = 1
 	url = https://github.com/bflycomputer/pond-interface
 	arch = x86_64
@@ -9,6 +9,7 @@ pkgbase = pond-lockscreen
 	makedepends = ninja
 	depends = coreutils
 	depends = glibc
+	depends = grep
 	depends = libgcc
 	depends = libstdc++
 	depends = networkmanager-qt
@@ -23,7 +24,7 @@ pkgbase = pond-lockscreen
 	depends = wayland
 	depends = sddm
 	depends = niri
-	source = pond-interface-7825829b44dea6a6a0fba1c3d1c5440bec1e00ed.tar.gz::https://github.com/bflycomputer/pond-interface/archive/7825829b44dea6a6a0fba1c3d1c5440bec1e00ed.tar.gz
-	sha256sums = 8c0cf0dc82af912b8707b96086c47d13e7a30ed6fca04245edecb41e92efdaef
+	source = pond-interface-f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz::https://github.com/bflycomputer/pond-interface/archive/f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz
+	sha256sums = 242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9
 
 pkgname = pond-lockscreen

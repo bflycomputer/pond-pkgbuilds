@@ -1,8 +1,8 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-launcher
-pkgver=0.2.0
-pkgrel=2
+pkgver=0.3.0
+pkgrel=1
 pkgdesc='Default launcher for Pond derived from Vicinae'
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/vicinae'
@@ -17,7 +17,7 @@ checkdepends=('catch2' 'glibc-locales')
 provides=('vicinae')
 conflicts=('vicinae' 'vicinae-bin' 'vicinae-git')
 install=pond-launcher.install
-_commit=68847f4b70ecf2a723859d39032e857dccb7691c
+_commit=cb8313cb98edaac8de2b7123ea06b111445b876d
 source=("vicinae::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 

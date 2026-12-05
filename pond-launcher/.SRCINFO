@@ -1,6 +1,6 @@
 pkgbase = pond-launcher
 	pkgdesc = Default launcher for Pond derived from Vicinae
-	pkgver = 0.2.0
+	pkgver = 0.3.0
 	pkgrel = 1
 	url = https://github.com/bflycomputer/vicinae
 	install = pond-launcher.install
@@ -38,7 +38,7 @@ pkgbase = pond-launcher
 	conflicts = vicinae
 	conflicts = vicinae-bin
 	conflicts = vicinae-git
-	source = vicinae::git+https://github.com/bflycomputer/vicinae.git#commit=68847f4b70ecf2a723859d39032e857dccb7691c
+	source = vicinae::git+https://github.com/bflycomputer/vicinae.git#commit=cb8313cb98edaac8de2b7123ea06b111445b876d
 	sha256sums = SKIP
 
 pkgname = pond-launcher
