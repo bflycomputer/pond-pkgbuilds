@@ -1,0 +1,74 @@
+From: Peter Jung <admin@ptr1337.dev>
+Date: Thu, 26 Nov 2026 17:00:46 +0100
+Subject: drm/amd/display: Drop the unconditional FreeSync VCP code check
+CachyOS-Branch: hdmi
+
+# Commit e4dca268eea6 ("drm/amd/display: Restore FreeSync VCP code check
+# for HDMI/PCON sinks") clears freesync_capable for every HDMI sink and
+# every whitelisted PCON sink that has no FreeSync MCCS VCP code in its
+# EDID, regardless of whether MCCS was queried.
+#
+# Plenty of HDMI FreeSync sinks have an AMD VSDB with a valid refresh
+# range but no VCP code, and on DMCU based ASICs parse_edid_cea_dmcu()
+# always reports the VCP code as 0. All of these lost VRR when the check
+# was backported to 7.3.6, on vanilla kernels too, even though 7.2 through
+# 7.3.5 reported them as VRR-capable.
+#
+# Requiring the MCCS method for HDMI FreeSync is deliberate policy (see
+# commit 6f71d5dd3206 ("drm/amd/display: Read sink freesync support via
+# mccs")), but enforcing it unconditionally regresses sinks that have
+# worked for years. This patch knowingly drops that policy. A sink that
+# does advertise a VCP code but reports FreeSync as disabled over MCCS is
+# still handled by the do_mccs block.
+#
+# Remove the check, and with it the hf_vsdb_vrr exemption that was added
+# to work around it for HF-VSDB-only sinks. This brings back the 7.3.5
+# behaviour.
+#
+# Fixes: e4dca268eea6 ("drm/amd/display: Restore FreeSync VCP code check for HDMI/PCON sinks")
+# Link: https://github.com/CachyOS/linux-cachyos/issues/1094
+# Link: https://github.com/CachyOS/distribution/issues/647
+# Signed-off-by: Peter Jung <admin@ptr1337.dev>
+---
+diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
+index d5ee638401f7..828732f224c6 100644
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
+@@ -3872,7 +3872,6 @@ void amdgpu_dm_update_freesync_caps(struct drm_connector *connector,
+ 	struct amdgpu_hdmi_vsdb_info vsdb_info = {0};
+ 	const struct edid *edid;
+ 	bool freesync_capable = false;
+-	bool hf_vsdb_vrr = false;
+ 	enum adaptive_sync_type as_type = ADAPTIVE_SYNC_TYPE_NONE;
+ 
+ 	if (!connector->state) {
+@@ -3998,10 +3997,8 @@ void amdgpu_dm_update_freesync_caps(struct drm_connector *connector,
+ 				}
+ 
+ 				if (amdgpu_dm_connector->max_vfreq -
+-				    amdgpu_dm_connector->min_vfreq > 10) {
++				    amdgpu_dm_connector->min_vfreq > 10)
+ 					freesync_capable = true;
+-					hf_vsdb_vrr = true;
+-				}
+ 
+ 				connector->display_info.monitor_range.min_vfreq =
+ 					amdgpu_dm_connector->min_vfreq;
+@@ -4047,17 +4044,6 @@ void amdgpu_dm_update_freesync_caps(struct drm_connector *connector,
+ 			amdgpu_dm_connector->min_vfreq;
+ 	}
+ 
+-	/*
+-	 * HDMI/PCON without an EDID FreeSync VCP code is not FreeSync-capable,
+-	 * unless the HDMI sink got its VRR range from the HDMI 2.1 HF-VSDB.
+-	 * Such sinks typically lack an AMD VSDB and therefore have no
+-	 * FreeSync VCP code.
+-	 */
+-	if (((sink->sink_signal == SIGNAL_TYPE_HDMI_TYPE_A && !hf_vsdb_vrr) ||
+-	     as_type == FREESYNC_TYPE_PCON_IN_WHITELIST) &&
+-	    !sink->edid_caps.freesync_vcp_code)
+-		freesync_capable = false;
+-
+ 	/* Handle MCCS */
+ 	if (do_mccs) {
+ 		dm_helpers_read_mccs_caps(adev->dm.dc->ctx, amdgpu_dm_connector->dc_link, sink);
