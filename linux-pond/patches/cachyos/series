@@ -51,7 +51,6 @@ fixes-drm-i915-dp-on-dpcd-init-wake-the-dprx-for-edp.patch
 fixes-hid-logitech-hidpp-read-g920-force-feedback-config-before-hid-co.patch
 fixes-hid-playstation-ignore-dualsense-bluetooth-audio-reports-as-inpu.patch
 fixes-drm-amd-pm-fix-smu-messages-after-system-resume-for-smu-11-0-x.patch
-fixes-alsa-hda-realtek-fix-regression-on-lenovo-legion-16irx9h.patch
 fixes-bluetooth-btusb-add-realtek-rtl8821ce-device-13d3-3558.patch
 fixes-x86-cpu-amd-fix-unterminated-string-in-rdseed32-warning.patch
 hdmi-drm-amd-display-add-2-1-freesync-support-for-amd-vsdb-edid-block.patch
