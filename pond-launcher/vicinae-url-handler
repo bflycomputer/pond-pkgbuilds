@@ -1,0 +1,4 @@
+#!/bin/sh
+case "$1" in
+  'raycast://oauth?'* | 'com.raycast:/oauth?'*) exec /usr/bin/vicinae "$1" ;;
+esac

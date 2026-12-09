@@ -1,7 +1,7 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-launcher
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc='Default launcher for Pond derived from Vicinae'
 arch=('x86_64' 'aarch64')
@@ -10,16 +10,20 @@ license=('GPL-3.0-only')
 depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'layer-shell-qt'
          'qtkeychain-qt6' 'syntax-highlighting' 'libqalculate' 'cmark-gfm'
          'openssl' 'nodejs' 'ttf-onest' 'hicolor-icon-theme' 'gcc-libs' 'glibc'
-         'libcap' 'kmod' 'qt6-imageformats')
+         'kmod' 'qt6-imageformats')
 makedepends=('git' 'cmake' 'ninja' 'npm' 'qt6-tools' 'qt6-shadertools'
              'wayland-protocols')
 checkdepends=('catch2' 'glibc-locales')
 provides=('vicinae')
 conflicts=('vicinae' 'vicinae-bin' 'vicinae-git')
 install=pond-launcher.install
-_commit=cb8313cb98edaac8de2b7123ea06b111445b876d
-source=("vicinae::git+$url.git#commit=$_commit")
-sha256sums=('SKIP')
+_commit=aec564e698ec4ef1cd74bf6e352d58cac0eba140
+source=("vicinae::git+$url.git#commit=$_commit"
+        '60-pond-launcher-uinput.rules'
+        'vicinae-url-handler')
+sha256sums=('SKIP'
+            '27e69cdde6bcbb696b345efc7646c9be04357243dd8afa3f0a5c521d5cd87b1b'
+            '2b667c9a7f501306b6fbeee8639adf6eaed694ab236ec03d73d4696ac19342bd')
 
 build() {
   cmake -S vicinae -B build -G Ninja \
@@ -41,4 +45,8 @@ check() {
 package() {
   DESTDIR="$pkgdir" cmake --install build
   rm -r "$pkgdir/usr/include/numen" "$pkgdir/usr/lib/cmake/numen" "$pkgdir/usr/lib/libnumen.a"
+  install -Dm644 60-pond-launcher-uinput.rules -t "$pkgdir/usr/lib/udev/rules.d"
+  install -Dm755 vicinae-url-handler -t "$pkgdir/usr/libexec/vicinae"
+  sed -i 's|^Exec=.*|Exec=/usr/libexec/vicinae/vicinae-url-handler %u|' \
+    "$pkgdir/usr/share/applications/vicinae-url-handler.desktop"
 }

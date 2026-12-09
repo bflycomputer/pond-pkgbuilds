@@ -1,6 +1,6 @@
 pkgbase = pond-launcher
 	pkgdesc = Default launcher for Pond derived from Vicinae
-	pkgver = 0.3.0
+	pkgver = 0.3.1
 	pkgrel = 1
 	url = https://github.com/bflycomputer/vicinae
 	install = pond-launcher.install
@@ -31,14 +31,17 @@ pkgbase = pond-launcher
 	depends = hicolor-icon-theme
 	depends = gcc-libs
 	depends = glibc
-	depends = libcap
 	depends = kmod
 	depends = qt6-imageformats
 	provides = vicinae
 	conflicts = vicinae
 	conflicts = vicinae-bin
 	conflicts = vicinae-git
-	source = vicinae::git+https://github.com/bflycomputer/vicinae.git#commit=cb8313cb98edaac8de2b7123ea06b111445b876d
+	source = vicinae::git+https://github.com/bflycomputer/vicinae.git#commit=aec564e698ec4ef1cd74bf6e352d58cac0eba140
+	source = 60-pond-launcher-uinput.rules
+	source = vicinae-url-handler
 	sha256sums = SKIP
+	sha256sums = 27e69cdde6bcbb696b345efc7646c9be04357243dd8afa3f0a5c521d5cd87b1b
+	sha256sums = 2b667c9a7f501306b6fbeee8639adf6eaed694ab236ec03d73d4696ac19342bd
 
 pkgname = pond-launcher

@@ -1,5 +1,4 @@
 post_install() {
-  setcap cap_dac_override=ep /usr/libexec/vicinae/vicinae-input-server || return
   modprobe uinput || true
 }
 
