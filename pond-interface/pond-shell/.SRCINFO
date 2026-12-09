@@ -1,6 +1,6 @@
 pkgbase = pond-shell
 	pkgdesc = Pond desktop shell for niri
-	pkgver = 0.3.0
+	pkgver = 0.3.1
 	pkgrel = 1
 	url = https://github.com/bflycomputer/pond-interface
 	install = pond-shell.install
@@ -41,7 +41,7 @@ pkgbase = pond-shell
 	backup = etc/xdg/fastfetch/config.jsonc
 	backup = etc/xdg/gtk-3.0/settings.ini
 	backup = etc/xdg/gtk-4.0/settings.ini
-	source = pond-interface-f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz::https://github.com/bflycomputer/pond-interface/archive/f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz
-	sha256sums = 242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9
+	source = pond-interface-7438954f7788082409d0ceb2b57d25d84a77cb7c.tar.gz::https://github.com/bflycomputer/pond-interface/archive/7438954f7788082409d0ceb2b57d25d84a77cb7c.tar.gz
+	sha256sums = efc85fc7ef6daa2bcee9dbd295d02b4c96754699bfeb46a63788641741544793
 
 pkgname = pond-shell
