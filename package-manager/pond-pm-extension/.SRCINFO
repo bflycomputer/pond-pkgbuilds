@@ -1,6 +1,6 @@
 pkgbase = pond-pm-extension
 	pkgdesc = Launcher extension for installing packages on Pond
-	pkgver = 0.3.0
+	pkgver = 0.3.1
 	pkgrel = 1
 	url = https://github.com/bflycomputer/package-manager
 	arch = x86_64
@@ -20,7 +20,7 @@ pkgbase = pond-pm-extension
 	depends = paru
 	depends = polkit
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=f92d818f1341f186993245f056c2d6927957c9b1
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=d817a93c33d37424ab386fbe5f144dced4f2e31c
 	sha256sums = SKIP
 
 pkgname = pond-pm-extension
