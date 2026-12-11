@@ -10,7 +10,7 @@ epoch=2
 _pkgver=2.16
 _unifont_ver=17.0.05
 pkgver=${_pkgver/-/}
-pkgrel=2
+pkgrel=3
 url='https://gnu-grub.freedesktop.org/'
 arch=('x86_64')
 license=('GPL-3.0-or-later' 'OFL-1.1')
@@ -111,6 +111,10 @@ b2sums=('cf40f930d92ba79ee8ad1facb774ead1d899ea77b44fcd46d646580af499ad1917e2fcc
         '0a3937fab03c3bfe99c4e69665f4de105c9912cccefa23052c3f262f173fd830fde1997bd63ba4c346200ce213dff501089c89fd45d04f24564bbc110661fbf4')
 
 _backports=(
+  # 31_efi_bootnext: Consolidate EFI platform check
+  'ef7a67dff2154365978e1effa555c3bada64221c'
+  # efibootnext: fix misbehaviour on efivar>=39 and MBR ESP
+  '8e5c0c40fc730237e21bb1a2afc135b303b3a984'
 )
 
 _reverts=(
