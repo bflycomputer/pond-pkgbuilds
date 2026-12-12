@@ -2,7 +2,7 @@
 
 pkgname=pond-pm
 pkgver=0.3.1
-pkgrel=1
+pkgrel=2
 pkgdesc='TUI for managing packages on Pond'
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/package-manager'
@@ -35,6 +35,7 @@ check() {
 package() {
   cd package-manager
   install -Dm755 "$srcdir/target/release/pm" pm-root -t "$pkgdir/usr/bin"
+  sed -i '/^shift$/a [ "$command" = nix ] && set -- --option http2 false "$@"' "$pkgdir/usr/bin/pm-root" # Temporary: curl/curl#24411
   install -Dm644 so.butterfly.pond.install.policy -t "$pkgdir/usr/share/polkit-1/actions"
   install -Dm644 so.butterfly.pond.install.rules -t "$pkgdir/usr/share/polkit-1/rules.d"
   install -Dm644 pond-nix-store.conf -t "$pkgdir/usr/lib/tmpfiles.d"

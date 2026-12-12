@@ -1,7 +1,7 @@
 pkgbase = pond-pm
 	pkgdesc = TUI for managing packages on Pond
 	pkgver = 0.3.1
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/bflycomputer/package-manager
 	arch = x86_64
 	arch = aarch64
