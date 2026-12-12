@@ -1,6 +1,6 @@
 pkgbase = pond-pm
 	pkgdesc = TUI for managing packages on Pond
-	pkgver = 0.3.0
+	pkgver = 0.3.1
 	pkgrel = 1
 	url = https://github.com/bflycomputer/package-manager
 	arch = x86_64
@@ -20,7 +20,7 @@ pkgbase = pond-pm
 	depends = polkit
 	depends = util-linux
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=f92d818f1341f186993245f056c2d6927957c9b1
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=b72095dbf7ad830be641fcf10e27e9655fb2fd1e
 	sha256sums = SKIP
 
 pkgname = pond-pm

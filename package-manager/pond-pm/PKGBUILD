@@ -1,8 +1,8 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-pm
-pkgver=0.3.0
-pkgrel=2
+pkgver=0.3.1
+pkgrel=1
 pkgdesc='TUI for managing packages on Pond'
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/package-manager'
@@ -11,7 +11,7 @@ depends=('coreutils' 'findutils' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'pacman-co
 makedepends=('cargo' 'git' 'pkgconf')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
-_commit=720f7a1efe9f88d90ef8901da279bbbee2dd49e2
+_commit=b72095dbf7ad830be641fcf10e27e9655fb2fd1e
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
