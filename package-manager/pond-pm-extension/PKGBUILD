@@ -1,7 +1,7 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-pm-extension
-pkgver=0.3.1
+pkgver=0.3.2
 pkgrel=1
 pkgdesc='Launcher extension for installing packages on Pond'
 arch=('x86_64' 'aarch64')
@@ -11,7 +11,7 @@ depends=('pond-pm' 'pond-launcher' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'paru' '
 makedepends=('cargo' 'git' 'pkgconf' 'nodejs' 'npm')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
-_commit=d817a93c33d37424ab386fbe5f144dced4f2e31c
+_commit=5c76af7ce98f9b9835ffe0f2ed513fad9d49cb75
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 

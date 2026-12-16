@@ -1,0 +1,14 @@
+migrate_aur_clones() {
+  local user
+  for user in $(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' /etc/passwd); do
+    runuser -l "$user" -s /bin/sh -c '
+      grep -qs "aur\.archlinux\.org" "${XDG_CACHE_HOME:-$HOME/.cache}"/paru/clone/*/.git/config || exit 0
+      echo "Clearing AUR clones for $USER..."
+      yes | LC_ALL=C paru -Sccd --aur >/dev/null
+    '
+  done
+}
+
+post_upgrade() {
+  migrate_aur_clones
+}
