@@ -1,0 +1,71 @@
+--- a/src/info.rs
++++ b/src/info.rs
+@@ -15,6 +15,35 @@
+ use tr::tr;
+ use unicode_width::UnicodeWidthStr;
+ 
++#[derive(serde::Deserialize)]
++#[serde(rename_all = "PascalCase")]
++pub struct Review {
++    name: String,
++    score: Option<u8>,
++    reviewed_by: Option<Vec<String>>,
++    #[serde(default)]
++    findings: Vec<String>,
++}
++
++#[derive(serde::Deserialize)]
++struct Reviews {
++    results: Vec<Review>,
++}
++
++async fn reviews(conf: &Config, pkgs: &[Package]) -> Result<Vec<Review>, Error> {
++    let url = match &conf.aur_rpc_url {
++        Some(url) => url.clone(),
++        None => conf.aur_url.join("rpc")?,
++    };
++    let mut params = vec![("v", "5"), ("type", "info")];
++    params.extend(pkgs.iter().map(|pkg| ("arg[]", pkg.name.as_str())));
++    let client = conf.raur.as_ref().unwrap().client();
++    let response = client.post(url).form(&params).send().await?;
++    let body = response.error_for_status()?.bytes().await?;
++    let reviews: Reviews = serde_json::from_slice(&body)?;
++    Ok(reviews.results)
++}
++
+ pub async fn info(conf: &mut Config, verbose: bool) -> Result<i32, Error> {
+     let targets = conf.targets.clone();
+     let targets = targets.iter().map(Targ::from).collect::<Vec<_>>();
+@@ -75,7 +104,8 @@
+     }
+ 
+     if !aur.is_empty() {
+-        print_aur_info(conf, verbose, &aur, longest)?;
++        let reviews = reviews(conf, &aur).await?;
++        print_aur_info(conf, verbose, &aur, &reviews, longest)?;
+     }
+ 
+     if !pkgbuild.is_empty() {
+@@ -217,6 +247,7 @@
+     conf: &Config,
+     verbose: bool,
+     pkgs: &[Package],
++    reviews: &[Review],
+     len: usize,
+ ) -> Result<(), Error> {
+     let color = conf.color;
+@@ -255,6 +286,14 @@
+             pkg.out_of_date.map(date).as_deref().unwrap_or(no.as_str()),
+         );
+ 
++        if let Some(review) = reviews.iter().find(|review| review.name == pkg.name)
++            && let Some(reviewed_by) = &review.reviewed_by
++        {
++            print("Score", &opt(&review.score.map(|score| score.to_string())));
++            print_list("Reviewed By", reviewed_by);
++            print_list("Findings", &review.findings);
++        }
++
+         if verbose {
+             print(&tr!("ID"), &pkg.id.to_string());
+             print(&tr!("Package Base ID"), &pkg.package_base_id.to_string());

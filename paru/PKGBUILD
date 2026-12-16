@@ -1,21 +1,24 @@
 # Maintainer: Morgan <morganamilo@archlinux.org>
 pkgname=paru
 pkgver=2.2.1
-pkgrel=1
+pkgrel=2
 pkgdesc='Feature packed AUR helper'
 url='https://github.com/morganamilo/paru'
-source=("$pkgname-$pkgver.tar.gz::https://github.com/Morganamilo/paru/archive/v$pkgver.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Morganamilo/paru/archive/v$pkgver.tar.gz"
+        0001-info-show-vaur-review.patch)
 backup=("etc/paru.conf")
 arch=('i686' 'pentium4' 'x86_64' 'arm' 'armv7h' 'armv6h' 'aarch64')
 license=('GPL-3.0-or-later')
 makedepends=('cargo')
 depends=('git' 'openssl' 'pacman' 'libalpm.so>=14')
 optdepends=('bat: colored pkgbuild printing' 'devtools: build in chroot and downloading pkgbuilds')
-sha256sums=('caa4a3ff8702e65a3c8124bfb153e7ea6c29f9a888e7a6381db1b341e78b819b')
+sha256sums=('caa4a3ff8702e65a3c8124bfb153e7ea6c29f9a888e7a6381db1b341e78b819b'
+            '8aee1a1a92c2c39d4c70a6bc163c81ab3d44968bc4c26338a064c4ffe00adf03')
 
 prepare() {
   cd "$pkgname-$pkgver"
 
+  patch -Np1 -i ../0001-info-show-vaur-review.patch
 
   # Locked openssl-sys has the wrong SSL_OP_ALL value on OpenSSL 4.1
   cargo update -p openssl-sys --precise 0.9.118
@@ -43,6 +46,7 @@ package() {
 
   install -Dm755 target/release/paru "${pkgdir}/usr/bin/paru"
   install -Dm644 paru.conf "${pkgdir}/etc/paru.conf"
+  sed -i '/^\[options\]/a AurUrl = https://vaur.butterfly.so' "${pkgdir}/etc/paru.conf"
 
   install -Dm644 man/paru.8 "$pkgdir/usr/share/man/man8/paru.8"
   install -Dm644 man/paru.conf.5 "$pkgdir/usr/share/man/man5/paru.conf.5"
