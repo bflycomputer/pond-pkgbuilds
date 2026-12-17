@@ -19,8 +19,9 @@ pkgbase = pond-boot-bless
 	depends = glibc
 	depends = pond-grub-config
 	depends = systemd
+	depends = util-linux
 	options = !lto
-	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=2630588f283b64f49b925f257c7da37927788831
+	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=d66a0848c43df0fee26b00f10ff9870a2ead6739
 	sha256sums = SKIP
 
 pkgname = pond-boot-bless

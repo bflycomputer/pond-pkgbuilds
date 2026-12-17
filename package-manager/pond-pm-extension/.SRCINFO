@@ -21,7 +21,7 @@ pkgbase = pond-pm-extension
 	depends = paru
 	depends = polkit
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=cd7a094c2e9af47711c578431212b9d74ee47be6
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=47768970db29bce9dedac0cb537de41dbf6e5d0d
 	sha256sums = SKIP
 
 pkgname = pond-pm-extension

@@ -57,8 +57,43 @@ jobs:
             package_bases["$package_base"]="$package_path"
           done
 
+          mapfile -t ordered_paths < <(
+            python3 - "${package_paths[@]}" << 'PY'
+import re, sys
+from pathlib import Path
+
+paths = sys.argv[1:]
+by_name = {p.rsplit("/", 1)[-1]: p for p in paths}
+deps = {p: set() for p in paths}
+dep_re = re.compile(r'^(?:depends|depends_x86_64|makedepends|makedepends_x86_64|checkdepends|checkdepends_x86_64)=\(([^)]*)\)', re.M | re.S)
+for p in paths:
+    text = Path(p, "PKGBUILD").read_text()
+    for m in dep_re.finditer(text):
+        for tok in re.findall(r"['\"]?([A-Za-z0-9@._+-]+)", m.group(1)):
+            name = re.split(r'[<>=]', tok, 1)[0]
+            if name in by_name and by_name[name] != p:
+                deps[p].add(by_name[name])
+
+visited = set()
+order = []
+def visit(node):
+    if node in visited:
+        return
+    visited.add(node)
+    for d in sorted(deps[node]):
+        visit(d)
+    order.append(node)
+
+for p in sorted(paths):
+    visit(p)
+
+for p in order:
+    print(p)
+PY
+          )
+
           changed=0
-          for package_path in "${package_paths[@]}"; do
+          for package_path in "${ordered_paths[@]}"; do
             if git diff --quiet "$before" "$after" -- "$package_path"; then
               continue
             fi

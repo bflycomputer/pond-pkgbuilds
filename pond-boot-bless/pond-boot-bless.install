@@ -11,6 +11,10 @@ _init_boot_bless() {
     echo ":: pond-boot-bless: /boot/efi is not a mountpoint; boot blessing is inactive."
     return 2
   fi
+  if [[ ",$(findmnt -n -o OPTIONS /boot/efi 2>/dev/null || true)," != *,rw,* ]]; then
+    echo ":: pond-boot-bless: /boot/efi is not mounted read-write; boot blessing is inactive."
+    return 2
+  fi
   fs=$(grub-probe --target=fs /boot/efi 2>/dev/null || true)
   if [ "$fs" != "fat" ]; then
     echo ":: pond-boot-bless: no FAT ESP at /boot/efi; boot blessing is inactive."
@@ -89,8 +93,11 @@ _configure_services() {
 _install_package_files() {
   local status=0 init_status=0
   _init_boot_bless || init_status=$?
+  if ! _update_grub_cfg; then
+    _disable_services
+    return 1
+  fi
   _configure_services "$init_status" || status=1
-  _update_grub_cfg || status=1
   return "$status"
 }
 

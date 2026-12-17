@@ -9,11 +9,11 @@ arch=('x86_64')
 url='https://github.com/djgpp6/pond-boot-bless'
 license=('GPL-3.0-or-later')
 install=pond-boot-bless.install
-depends=('gcc-libs' 'glibc' 'pond-grub-config' 'systemd')
+depends=('gcc-libs' 'glibc' 'pond-grub-config' 'systemd' 'util-linux')
 makedepends=('cargo' 'git')
 checkdepends=('binutils' 'dosfstools' 'edk2-ovmf' 'grub' 'mtools' 'qemu-system-x86' 'util-linux')
 options=('!lto')
-_commit=2630588f283b64f49b925f257c7da37927788831
+_commit=d66a0848c43df0fee26b00f10ff9870a2ead6739
 source=("pond-boot-bless::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 

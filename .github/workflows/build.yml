@@ -82,6 +82,13 @@ jobs:
           install -d -o builder -g builder pond-artifacts
           chown -R builder:builder "$GITHUB_WORKSPACE"
 
+      - name: Build and install local repository dependencies
+        env:
+          PACKAGE_PATH: ${{ inputs.package_path }}
+        run: |
+          sudo -u builder -H \
+            .github/scripts/install-local-deps.sh "$PACKAGE_PATH"
+
       - name: Build package
         env:
           PACKAGE_PATH: ${{ inputs.package_path }}
