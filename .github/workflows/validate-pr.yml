@@ -1,0 +1,185 @@
+name: Validate Pond pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:multilib-devel
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install workflow dependencies
+        run: |
+          pacman -Syu --needed --noconfirm \
+            binutils dosfstools edk2-ovmf git grub jq mtools \
+            qemu-system-x86 sudo systemd util-linux
+
+      - name: Check out Pond
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Configure Pond repository
+        run: |
+          fingerprint="$(
+            gpg --batch --show-keys --with-colons .github/keys/pond-repository.asc |
+              awk -F: '$1 == "fpr" { print $10; exit }'
+          )"
+          [[ "$fingerprint" == "B14C6E33AD2B9746842FFD245E3D63FCAA540F08" ]]
+          pacman-key --init
+          pacman-key --add .github/keys/pond-repository.asc
+          pacman-key --lsign-key "$fingerprint"
+          printf '%s\n' \
+            '' \
+            '[pond]' \
+            'SigLevel = Required' \
+            'Server = https://repo.butterfly.so/x86_64' \
+            >>/etc/pacman.conf
+          pacman -Syu --noconfirm
+
+      - name: Configure build user
+        run: |
+          useradd --create-home builder
+          printf 'builder ALL=(root) NOPASSWD: /usr/bin/pacman\n' >/etc/sudoers.d/pond-builder
+          chmod 0440 /etc/sudoers.d/pond-builder
+          install -d -o builder -g builder pond-artifacts
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+
+      - name: Validate PKGBUILD syntax and metadata
+        run: |
+          set -euo pipefail
+          mapfile -t pkgbuilds < <(
+            find . -type f -name PKGBUILD -not -path './.git/*' -print | LC_ALL=C sort
+          )
+          for pkgbuild in "${pkgbuilds[@]}"; do
+            bash -n "$pkgbuild"
+            while IFS= read -r script; do
+              bash -n "$script"
+            done < <(find "$(dirname "$pkgbuild")" -maxdepth 1 -type f -name '*.install')
+          done
+
+          # pond-pm and pond-pm-extension must pin the same package-manager revision.
+          test "$(grep '^_commit=' package-manager/pond-pm/PKGBUILD)" = \
+            "$(grep '^_commit=' package-manager/pond-pm-extension/PKGBUILD)"
+
+          for package_path in \
+            pond-boot-bless \
+            package-manager/pond-pm \
+            package-manager/pond-pm-extension
+          do
+            info="$(sudo -u builder -H bash -c 'cd "$1" && makepkg --printsrcinfo' _ "$package_path")"
+            printf '%s\n' "$info" | grep -q 'pkgbase = '
+            printf '%s\n' "$info" | grep -q 'pkgver = '
+            printf '%s\n' "$info" | grep -q 'pkgrel = '
+            printf '%s\n' "$info" | grep -q 'sha256sums = '
+            if [ -f "$package_path/.SRCINFO" ]; then
+              diff -u "$package_path/.SRCINFO" <(printf '%s\n' "$info")
+            fi
+          done
+
+      - name: Build pond-boot-bless (dependency for pond-pm)
+        run: |
+          sudo -u builder -H \
+            .github/scripts/build-package.sh \
+              pond-boot-bless pond-artifacts/pond-boot-bless
+
+      - name: Install pond-boot-bless
+        run: |
+          sudo pacman -U --noconfirm pond-artifacts/pond-boot-bless/*.pkg.tar.*
+
+      - name: Validate systemd units
+        run: |
+          systemd-analyze verify \
+            /usr/lib/systemd/system/pond-boot-bless.service \
+            /usr/lib/systemd/system/pond-boot-health.service
+          XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify \
+            /usr/lib/systemd/user/pond-boot-rollback-notify.service
+
+      - name: Build pond-pm
+        run: |
+          sudo -u builder -H \
+            .github/scripts/build-package.sh \
+              package-manager/pond-pm pond-artifacts/pond-pm
+
+      - name: Install pond-pm
+        run: |
+          sudo pacman -U --noconfirm pond-artifacts/pond-pm/*.pkg.tar.*
+
+      - name: Build pond-pm-extension
+        run: |
+          sudo -u builder -H \
+            .github/scripts/build-package.sh \
+              package-manager/pond-pm-extension pond-artifacts/pond-pm-extension
+
+  fat32-atomic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Pond
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install FAT32 test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            dosfstools grub-common mtools
+
+      - name: Run pinned pond-boot-bless FAT32 atomic test
+        env:
+          POND_REQUIRE_FAT32_TEST: "1"
+        run: |
+          set -euo pipefail
+          commit="$(sed -n 's/^_commit=//p' pond-boot-bless/PKGBUILD)"
+          test -n "$commit"
+          git clone --quiet https://github.com/djgpp6/pond-boot-bless.git helper
+          cd helper
+          git checkout --quiet "$commit"
+          cargo build --locked
+          export POND_BOOT_BLESS_BIN="$PWD/target/debug/pond-boot-bless"
+          sudo --preserve-env=POND_REQUIRE_FAT32_TEST,POND_BOOT_BLESS_BIN \
+            sh tests/fat32_atomic_test.sh
+
+  qemu-rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Pond
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install QEMU and GRUB test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            binutils dosfstools grub-efi-amd64-bin mtools ovmf qemu-system-x86
+
+      - name: Run pinned pond-boot-bless QEMU rollback test
+        env:
+          POND_REQUIRE_QEMU_TEST: "1"
+        run: |
+          set -euo pipefail
+          commit="$(sed -n 's/^_commit=//p' pond-boot-bless/PKGBUILD)"
+          test -n "$commit"
+          git clone --quiet https://github.com/djgpp6/pond-boot-bless.git helper
+          cd helper
+          git checkout --quiet "$commit"
+          cargo build --locked
+          sh tests/qemu_rollback_test.sh
