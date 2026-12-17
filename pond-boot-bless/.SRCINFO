@@ -16,7 +16,7 @@ pkgbase = pond-boot-bless
 	depends = util-linux
 	optdepends = libnotify: desktop notification after automatic boot rollback
 	options = !lto
-	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=44b9a8286b51000a41f7d66076cec9e2ce33831e
+	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=59097b7982bf06617135730701f0925c22b51fbe
 	sha256sums = SKIP
 
 pkgname = pond-boot-bless

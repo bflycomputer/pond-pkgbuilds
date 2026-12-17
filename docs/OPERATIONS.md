@@ -27,7 +27,8 @@
 - If GRUB fails to write `pond_boot_state=trying` (for example on a read-only or missing ESP), `07_pond_boot_bless` refuses to boot `${pond_boot_target}` and selects `${pond_boot_fallback}` instead.
 - If a `trying` boot reboots without being blessed, GRUB enters `fallback`, `pond-boot-bless bless` writes `/run/pond-boot-rolled-back`, and the state stays `fallback` until cleared.
 - **How you find out**: on graphical login, `pond-boot-rollback-notify.service` runs `pond-boot-bless notify-rollback` (sending a critical `notify-send` alert if `libnotify` is installed), and `pm -u` prints a warning when `/run/pond-boot-rolled-back` is present.
-- **When `fallback` clears**: `fallback` stays active until you either run `sudo pond-boot-bless clear` or install a kernel/driver update that arms and successfully blesses a new healthy trial boot (`pending -> trying -> idle`).
+- **How to return to a protected trial**: retry the update and restart, or run `sudo pond-boot-bless arm-auto` to arm a fresh `pending -> trying -> idle` trial with fallback protection intact.
+- **When to use `clear`**: `sudo pond-boot-bless clear` removes fallback protection and boots the newest kernel directly with no automatic fallback. Only use `clear` when you are certain the newest kernel boots cleanly.
 
 ## Health checks (`pond-boot-bless check`)
 
@@ -40,10 +41,16 @@
 
 ## Manual recovery
 
-Clear a stuck `fallback` or `pending` state:
+Inspect state or re-arm a protected trial from `fallback`:
 
 ```bash
 sudo pond-boot-bless status
+sudo pond-boot-bless arm-auto
+```
+
+Only if you are certain the newest kernel works and want to remove fallback protection completely:
+
+```bash
 sudo pond-boot-bless clear
 ```
 

@@ -14,7 +14,7 @@ optdepends=('libnotify: desktop notification after automatic boot rollback')
 makedepends=('cargo' 'git')
 checkdepends=('grub')
 options=('!lto')
-_commit=44b9a8286b51000a41f7d66076cec9e2ce33831e
+_commit=59097b7982bf06617135730701f0925c22b51fbe
 source=("pond-boot-bless::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
