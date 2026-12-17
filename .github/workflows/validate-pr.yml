@@ -103,7 +103,7 @@ jobs:
           systemd-analyze verify \
             /usr/lib/systemd/system/pond-boot-bless.service \
             /usr/lib/systemd/system/pond-boot-health.service
-          systemd-analyze --user verify \
+          XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify \
             /usr/lib/systemd/user/pond-boot-rollback-notify.service
 
       - name: Build pond-pm
