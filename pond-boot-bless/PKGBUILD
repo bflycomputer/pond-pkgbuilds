@@ -4,16 +4,17 @@ pkgname=pond-boot-bless
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='Boot blessing and automatic rollback helper for Pond OS'
-# x86_64 only: the helper targets Pond's x86_64 UEFI GRUB configuration.
+# x86_64 only: the helper targets Pond'\''s x86_64 UEFI GRUB configuration.
 arch=('x86_64')
 url='https://github.com/djgpp6/pond-boot-bless'
 license=('GPL-3.0-or-later')
 install=pond-boot-bless.install
 depends=('gcc-libs' 'glibc' 'pond-grub-config' 'systemd' 'util-linux')
+optdepends=('libnotify: desktop notification after automatic boot rollback')
 makedepends=('cargo' 'git')
-checkdepends=('binutils' 'dosfstools' 'edk2-ovmf' 'grub' 'mtools' 'qemu-system-x86' 'util-linux')
+checkdepends=('grub')
 options=('!lto')
-_commit=d66a0848c43df0fee26b00f10ff9870a2ead6739
+_commit=c2f2ecd770cfbb10671d7e88cc4cb65afe92438d
 source=("pond-boot-bless::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
@@ -32,10 +33,12 @@ check() {
   cd pond-boot-bless
   export CARGO_TARGET_DIR="$srcdir/target"
   cargo test --offline
-  POND_REQUIRE_QEMU_TEST=1 sh tests/qemu_rollback_test.sh
-  # Mounting a loop device may be unavailable in restricted build containers.
-  # CI runs this test with POND_REQUIRE_FAT32_TEST=1 on a privileged host.
-  sh tests/fat32_atomic_test.sh
+  if [ "${POND_REQUIRE_QEMU_TEST:-0}" = "1" ]; then
+    sh tests/qemu_rollback_test.sh
+  fi
+  if [ "${POND_REQUIRE_FAT32_TEST:-0}" = "1" ]; then
+    sh tests/fat32_atomic_test.sh
+  fi
 }
 
 package() {
@@ -44,4 +47,7 @@ package() {
   install -Dm755 grub/07_pond_boot_bless "$pkgdir/etc/grub.d/07_pond_boot_bless"
   install -Dm644 systemd/pond-boot-health.service -t "$pkgdir/usr/lib/systemd/system"
   install -Dm644 systemd/pond-boot-bless.service -t "$pkgdir/usr/lib/systemd/system"
+  install -Dm644 systemd/pond-boot-rollback-notify.service -t "$pkgdir/usr/lib/systemd/user"
+  install -d "$pkgdir/usr/lib/systemd/user/graphical-session.target.wants"
+  ln -s ../pond-boot-rollback-notify.service "$pkgdir/usr/lib/systemd/user/graphical-session.target.wants/pond-boot-rollback-notify.service"
 }

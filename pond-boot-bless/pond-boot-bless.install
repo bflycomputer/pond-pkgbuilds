@@ -7,11 +7,19 @@ GRUB_UPDATE=/usr/share/libalpm/scripts/pond-grub-update
 # 2 when boot blessing is inactive because /boot/efi is not a FAT ESP.
 _init_boot_bless() {
   local fs size
+  # Trigger x-systemd.automount if /boot/efi uses automounting.
+  ls /boot/efi >/dev/null 2>&1 || true
   if ! mountpoint -q /boot/efi; then
     echo ":: pond-boot-bless: /boot/efi is not a mountpoint; boot blessing is inactive."
     return 2
   fi
-  if [[ ",$(findmnt -n -o OPTIONS /boot/efi 2>/dev/null || true)," != *,rw,* ]]; then
+  local opts
+  opts="$(findmnt -n -o OPTIONS --mountpoint /boot/efi -t vfat,fat,msdos 2>/dev/null || true)"
+  if [[ -z "$opts" ]]; then
+    echo ":: pond-boot-bless: no FAT ESP at /boot/efi; boot blessing is inactive."
+    return 2
+  fi
+  if [[ ",$opts," != *,rw,* ]]; then
     echo ":: pond-boot-bless: /boot/efi is not mounted read-write; boot blessing is inactive."
     return 2
   fi

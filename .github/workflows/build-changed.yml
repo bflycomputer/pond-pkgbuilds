@@ -92,17 +92,45 @@ for p in order:
 PY
           )
 
+          changed_set=""
+          for package_path in "${ordered_paths[@]}"; do
+            if ! git diff --quiet "$before" "$after" -- "$package_path"; then
+              changed_set="$changed_set|$package_path|"
+            fi
+          done
+
           changed=0
           for package_path in "${ordered_paths[@]}"; do
-            if git diff --quiet "$before" "$after" -- "$package_path"; then
-              continue
-            fi
+            [[ "$changed_set" == *"|$package_path|"* ]] || continue
+            pkg_name="${package_path##*/}"
 
             gh workflow run build.yml \
               --ref main \
               -f package_path="$package_path"
             printf 'Dispatched %s\n' "$package_path"
             changed=$((changed + 1))
+
+            # Wait for this build if another changed package in the same push depends on it.
+            has_dependent=0
+            for other_path in "${ordered_paths[@]}"; do
+              [[ "$other_path" == "$package_path" ]] && continue
+              [[ "$changed_set" == *"|$other_path|"* ]] || continue
+              if grep -Eq "['\"]$pkg_name([<>= '"]|$)" "$other_path/PKGBUILD"; then
+                has_dependent=1
+                break
+              fi
+            done
+            if [ "$has_dependent" -eq 1 ]; then
+              run_id=""
+              for _ in $(seq 1 12); do
+                run_id="$(gh run list --workflow=build.yml --branch=main --limit=10 --json databaseId,displayTitle,status --jq ".[] | select(.displayTitle == \"Build $package_path\" and .status != \"completed\") | .databaseId" | head -n1 || true)"
+                [ -n "$run_id" ] && break
+                sleep 5
+              done
+              if [ -n "$run_id" ]; then
+                gh run watch "$run_id" --exit-status
+              fi
+            fi
           done
 
           printf 'Dispatched %s package build(s).\n' "$changed"

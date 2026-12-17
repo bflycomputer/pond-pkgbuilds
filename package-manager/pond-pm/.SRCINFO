@@ -21,7 +21,7 @@ pkgbase = pond-pm
 	depends = polkit
 	depends = util-linux
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=47768970db29bce9dedac0cb537de41dbf6e5d0d
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=8160668df5228f8a366143dae2800ad795c6a444
 	sha256sums = SKIP
 	depends_x86_64 = pond-boot-bless
 

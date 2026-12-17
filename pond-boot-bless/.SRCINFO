@@ -6,13 +6,7 @@ pkgbase = pond-boot-bless
 	install = pond-boot-bless.install
 	arch = x86_64
 	license = GPL-3.0-or-later
-	checkdepends = binutils
-	checkdepends = dosfstools
-	checkdepends = edk2-ovmf
 	checkdepends = grub
-	checkdepends = mtools
-	checkdepends = qemu-system-x86
-	checkdepends = util-linux
 	makedepends = cargo
 	makedepends = git
 	depends = gcc-libs
@@ -20,8 +14,9 @@ pkgbase = pond-boot-bless
 	depends = pond-grub-config
 	depends = systemd
 	depends = util-linux
+	optdepends = libnotify: desktop notification after automatic boot rollback
 	options = !lto
-	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=d66a0848c43df0fee26b00f10ff9870a2ead6739
+	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=c2f2ecd770cfbb10671d7e88cc4cb65afe92438d
 	sha256sums = SKIP
 
 pkgname = pond-boot-bless

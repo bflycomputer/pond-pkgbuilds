@@ -103,6 +103,8 @@ jobs:
           systemd-analyze verify \
             /usr/lib/systemd/system/pond-boot-bless.service \
             /usr/lib/systemd/system/pond-boot-health.service
+          systemd-analyze --user verify \
+            /usr/lib/systemd/user/pond-boot-rollback-notify.service
 
       - name: Build pond-pm
         run: |
@@ -151,3 +153,33 @@ jobs:
           export POND_BOOT_BLESS_BIN="$PWD/target/debug/pond-boot-bless"
           sudo --preserve-env=POND_REQUIRE_FAT32_TEST,POND_BOOT_BLESS_BIN \
             sh tests/fat32_atomic_test.sh
+
+  qemu-rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Pond
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install QEMU and GRUB test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            binutils dosfstools grub-efi-amd64-bin mtools ovmf qemu-system-x86
+
+      - name: Run pinned pond-boot-bless QEMU rollback test
+        env:
+          POND_REQUIRE_QEMU_TEST: "1"
+        run: |
+          set -euo pipefail
+          commit="$(sed -n 's/^_commit=//p' pond-boot-bless/PKGBUILD)"
+          test -n "$commit"
+          git clone --quiet https://github.com/djgpp6/pond-boot-bless.git helper
+          cd helper
+          git checkout --quiet "$commit"
+          cargo build --locked
+          sh tests/qemu_rollback_test.sh

@@ -14,7 +14,7 @@ makedepends=('cargo' 'git' 'pkgconf')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
 install=pond-pm.install
-_commit=47768970db29bce9dedac0cb537de41dbf6e5d0d
+_commit=8160668df5228f8a366143dae2800ad795c6a444
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
