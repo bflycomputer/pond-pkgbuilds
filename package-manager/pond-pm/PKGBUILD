@@ -2,17 +2,19 @@
 
 pkgname=pond-pm
 pkgver=0.3.2
-pkgrel=1
+pkgrel=2
 pkgdesc='TUI for managing packages on Pond'
+# aarch64 is supported, but boot blessing is only wired up for x86_64 UEFI.
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/package-manager'
 license=('BSD-3-Clause')
 depends=('coreutils' 'findutils' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'pacman-contrib' 'paru' 'polkit' 'util-linux')
+depends_x86_64=('pond-boot-bless')
 makedepends=('cargo' 'git' 'pkgconf')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
 install=pond-pm.install
-_commit=5c76af7ce98f9b9835ffe0f2ed513fad9d49cb75
+_commit=cd7a094c2e9af47711c578431212b9d74ee47be6
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 

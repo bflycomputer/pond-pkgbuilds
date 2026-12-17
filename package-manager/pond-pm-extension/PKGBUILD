@@ -2,16 +2,17 @@
 
 pkgname=pond-pm-extension
 pkgver=0.3.2
-pkgrel=1
+pkgrel=2
 pkgdesc='Launcher extension for installing packages on Pond'
+# aarch64 is supported; the launcher extension follows pond-pm's arch split.
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/package-manager'
 license=('BSD-3-Clause')
-depends=('pond-pm' 'pond-launcher' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'paru' 'polkit')
+depends=('pond-pm' 'pond-launcher' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'libnotify' 'paru' 'polkit')
 makedepends=('cargo' 'git' 'pkgconf' 'nodejs' 'npm')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
-_commit=5c76af7ce98f9b9835ffe0f2ed513fad9d49cb75
+_commit=cd7a094c2e9af47711c578431212b9d74ee47be6
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 

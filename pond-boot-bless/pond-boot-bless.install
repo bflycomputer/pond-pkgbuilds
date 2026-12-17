@@ -1,0 +1,133 @@
+#!/bin/bash
+
+ENV_BLOCK=/boot/efi/EFI/pond/grubenv
+GRUB_UPDATE=/usr/share/libalpm/scripts/pond-grub-update
+
+# Return 0 when boot blessing is initialized, 1 on an installation error, and
+# 2 when boot blessing is inactive because /boot/efi is not a FAT ESP.
+_init_boot_bless() {
+  local fs size
+  if ! mountpoint -q /boot/efi; then
+    echo ":: pond-boot-bless: /boot/efi is not a mountpoint; boot blessing is inactive."
+    return 2
+  fi
+  fs=$(grub-probe --target=fs /boot/efi 2>/dev/null || true)
+  if [ "$fs" != "fat" ]; then
+    echo ":: pond-boot-bless: no FAT ESP at /boot/efi; boot blessing is inactive."
+    return 2
+  fi
+  if [ -e "$ENV_BLOCK" ]; then
+    size=$(wc -c < "$ENV_BLOCK" 2>/dev/null | tr -d '[:space:]')
+    if [ "$size" != "1024" ]; then
+      echo "error: pond-boot-bless: existing environment block $ENV_BLOCK is ${size:-unreadable} bytes; expected 1024. Not overwriting it." >&2
+      return 1
+    fi
+    if ! /usr/bin/pond-boot-bless status --env "$ENV_BLOCK" >/dev/null 2>&1; then
+      echo "error: pond-boot-bless: existing environment block $ENV_BLOCK is invalid. Not overwriting it." >&2
+      return 1
+    fi
+    return 0
+  fi
+  if ! /usr/bin/pond-boot-bless init; then
+    echo "error: pond-boot-bless: failed to initialize $ENV_BLOCK" >&2
+    return 1
+  fi
+  return 0
+}
+
+_update_grub_cfg() {
+  if [ -x "$GRUB_UPDATE" ]; then
+    echo ":: Regenerating GRUB configuration."
+    if ! "$GRUB_UPDATE"; then
+      echo "error: pond-boot-bless: failed to regenerate GRUB configuration" >&2
+      return 1
+    fi
+    return 0
+  fi
+  if command -v grub-mkconfig >/dev/null 2>&1; then
+    echo ":: Regenerating GRUB configuration with grub-mkconfig."
+    mkdir -p /boot/grub || return 1
+    if ! grub-mkconfig -o /boot/grub/grub.cfg; then
+      echo "error: pond-boot-bless: grub-mkconfig failed" >&2
+      return 1
+    fi
+    return 0
+  fi
+  echo "error: pond-boot-bless: missing $GRUB_UPDATE and grub-mkconfig; cannot regenerate GRUB configuration" >&2
+  return 1
+}
+
+_enable_services() {
+  /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+  if ! /usr/bin/systemctl enable pond-boot-health.service pond-boot-bless.service >/dev/null 2>&1; then
+    echo "error: pond-boot-bless: failed to enable systemd services" >&2
+    return 1
+  fi
+}
+
+_disable_services() {
+  /usr/bin/systemctl stop pond-boot-bless.service pond-boot-health.service >/dev/null 2>&1 || true
+  /usr/bin/systemctl disable pond-boot-bless.service pond-boot-health.service >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/boot-complete.target.requires/pond-boot-health.service \
+        /etc/systemd/system/multi-user.target.wants/pond-boot-bless.service
+  /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+}
+
+# Enable the rollback services only when the ESP is supported and the
+# environment block is initialized and valid.
+_configure_services() {
+  local init_status=$1
+  if [ "$init_status" -eq 0 ]; then
+    _enable_services
+    return $?
+  fi
+  _disable_services
+  [ "$init_status" -eq 1 ] && return 1
+  return 0
+}
+
+_install_package_files() {
+  local status=0 init_status=0
+  _init_boot_bless || init_status=$?
+  _configure_services "$init_status" || status=1
+  _update_grub_cfg || status=1
+  return "$status"
+}
+
+_reset_boot_state() {
+  if [ ! -e "$ENV_BLOCK" ]; then
+    return 0
+  fi
+  if [ -x /usr/bin/pond-boot-bless ] && /usr/bin/pond-boot-bless clear >/dev/null; then
+    return 0
+  fi
+  if command -v grub-editenv >/dev/null 2>&1 &&
+     grub-editenv "$ENV_BLOCK" set pond_boot_state=idle >/dev/null &&
+     grub-editenv "$ENV_BLOCK" unset pond_boot_target pond_boot_fallback pond_boot_id >/dev/null; then
+    return 0
+  fi
+  echo "warning: pond-boot-bless: could not reset boot state in $ENV_BLOCK; remove the file if a trial boot is pending." >&2
+  return 1
+}
+
+post_install() {
+  _install_package_files
+}
+
+post_upgrade() {
+  _install_package_files
+}
+
+pre_remove() {
+  local status=0
+  _reset_boot_state || status=1
+  _disable_services
+  return "$status"
+}
+
+post_remove() {
+  local status=0
+  _disable_services
+  _update_grub_cfg || status=1
+  return "$status"
+}

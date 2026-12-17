@@ -1,7 +1,7 @@
 pkgbase = pond-pm
 	pkgdesc = TUI for managing packages on Pond
 	pkgver = 0.3.2
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/bflycomputer/package-manager
 	install = pond-pm.install
 	arch = x86_64
@@ -21,7 +21,8 @@ pkgbase = pond-pm
 	depends = polkit
 	depends = util-linux
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=5c76af7ce98f9b9835ffe0f2ed513fad9d49cb75
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=cd7a094c2e9af47711c578431212b9d74ee47be6
 	sha256sums = SKIP
+	depends_x86_64 = pond-boot-bless
 
 pkgname = pond-pm
