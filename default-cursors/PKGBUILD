@@ -1,0 +1,18 @@
+# Maintainer: Ammar Hossain <ammar@butterfly.so>
+# Contributor: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+
+pkgname=default-cursors
+pkgver=4
+pkgrel=1
+pkgdesc="Default cursor set"
+url="https://butterfly.so/pond"
+arch=(any)
+license=(CC0-1.0)
+depends=(capitaine-cursors)
+backup=(usr/share/icons/default/index.theme)
+source=(index.theme)
+sha256sums=('9c73952b64543c7aa5237d1d394e814cf9e17c7a7c322ef6822312ed00eb8c44')
+
+package() {
+  install -Dm644 index.theme "$pkgdir/usr/share/icons/default/index.theme"
+}
