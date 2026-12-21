@@ -25,12 +25,19 @@ migrate_pacman_config() {
     [[ -f "$config" && ! -L "$config" ]] || return 0
     checksum=$(sha256sum "$config") || return 1
     # Only migrate the unchanged pacman.conf shipped by older Pond images.
-    [[ ${checksum%% *} == 8d1b1096d65d13f6404cfa7b75bda436a6d68dd7b346d59d9fcbdaa9777ed84f ]] || return 0
+    if [[ ${checksum%% *} == 8d1b1096d65d13f6404cfa7b75bda436a6d68dd7b346d59d9fcbdaa9777ed84f ]]; then
+        echo "Updating default Pacman download settings..."
+        sed -i \
+            -e '/^ParallelDownloads = 10$/a DisableDownloadTimeout' \
+            -e '\|^Server = https://geo\.mirror\.pkgbuild\.com/|i Server = https://fastly.mirror.pkgbuild.com/$repo/os/$arch' \
+            "$config"
+        checksum=$(sha256sum "$config") || return 1
+    fi
+    [[ ${checksum%% *} == 2c70e859fb6eac4d6fa998afd5533a69f7a158d00b6a1d99c7aebc0c95c05b4d ]] || return 0
 
-    echo "Updating default Pacman download settings..."
+    echo "Adding the Arch package archive as a fallback download server..."
     sed -i \
-        -e '/^ParallelDownloads = 10$/a DisableDownloadTimeout' \
-        -e '\|^Server = https://geo\.mirror\.pkgbuild\.com/|i Server = https://fastly.mirror.pkgbuild.com/$repo/os/$arch' \
+        -e '\|^Server = https://geo\.mirror\.pkgbuild\.com/|a Server = https://archive.archlinux.org/packages/.all' \
         "$config"
 }
 
