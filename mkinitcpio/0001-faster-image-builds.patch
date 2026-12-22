@@ -1,0 +1,167 @@
+--- a/functions
++++ b/functions
+@@ -3,6 +3,8 @@
+ 
+ shopt -s extglob
+ 
++declare -gA _addedfiles
++
+ parseopts() {
+     local opt='' optarg='' i='' shortopts="$1"
+     local -a longopts=() unused_argv=()
+@@ -596,7 +598,7 @@
+     #   -f FILTER: ERE to filter found modules
+ 
+     local -i count=0
+-    local mod='' OPTIND='' OPTARG='' modfilter=()
++    local mod='' OPTIND='' OPTARG='' modfilter=() modlist="$_d_workdir/modules"
+ 
+     while getopts ':f:' flag; do
+         [[ "$flag" = "f" ]] && modfilter+=("$OPTARG")
+@@ -605,6 +607,7 @@
+ 
+     # _d_kmoduledir is assigned in mkinitcpio
+     # shellcheck disable=SC2154
++    [[ -e "$modlist" ]] || LC_ALL=C.UTF-8 find "$_d_kmoduledir" -name '*.ko*' -print0 >"$modlist" 2>/dev/null
+     while read -r -d '' mod; do
+         (( ++count ))
+ 
+@@ -615,7 +618,7 @@
+         mod="${mod##*/}"
+         mod="${mod%.ko*}"
+         printf '%s\n' "${mod//-/_}"
+-    done < <(LC_ALL=C.UTF-8 find "$_d_kmoduledir" -name '*.ko*' -print0 2>/dev/null | grep -EZz "$@")
++    done < <(grep -EZz "$@" "$modlist")
+ 
+     (( count ))
+ }
+@@ -774,7 +777,7 @@
+     #   $2: glob pattern to filter file additions (optional)
+     #   $3: path prefix that will be stripped off from the image path (optional)
+ 
+-    local f='' filter="${2:-*}" strip_prefix="$3"
++    local f='' dest='' filter="${2:-*}" strip_prefix="$3" files=()
+ 
+     if [[ -n "$1" && -d "$1" ]]; then
+         add_dir "$1"
+@@ -792,10 +795,20 @@
+                 # Explicit glob matching
+                 # shellcheck disable=SC2053
+                 if [[ "$f" == $filter ]]; then
+-                    add_file "$f" "${f#"${strip_prefix}"}"
++                    dest="${f#"${strip_prefix}"}"
++                    if [[ "$dest" == /* && ! -L "$1" && -d "${BUILDROOT}${dest%/*}" && ! -e "${BUILDROOT}${dest}" ]]; then
++                        quiet 'adding file: %s' "$dest"
++                        files+=("$f")
++                    else
++                        add_file "$f" "$dest"
++                    fi
+                 fi
+             fi
+         done
++        if (( ${#files[@]} )); then
++            dest="${files[0]#"${strip_prefix}"}"
++            command cp --remove-destination --preserve=mode,ownership -t "${BUILDROOT}${dest%/*}" -- "${files[@]}"
++        fi
+     fi
+ }
+ 
+@@ -881,6 +894,9 @@
+ 
+     # determine source and destination
+     local src="$1" dest="${2:-$1}" mode="$3" srcrealpath destrealpath
++    local added="${BUILDROOT}:${dest}:${mode}"
++
++    [[ "${_addedfiles["$added"]}" == "$src" && -e "${BUILDROOT}${dest}" ]] && return 0
+ 
+     # Treat '-' as /dev/stdin
+     if [[ "$src" == '-' ]]; then
+@@ -927,7 +943,10 @@
+             # add the target file
+             add_file "$srcrealpath" "$srcrealpath" "$mode"
+             # create the symlink
+-            add_symlink "$dest" "$src"
++            add_symlink "$dest" "$src" || return
++            if [[ "$src" == /usr/* ]]; then
++                _addedfiles["$added"]="$src"
++            fi
+             return
+         fi
+     fi
+@@ -952,6 +971,10 @@
+         command cp --remove-destination --preserve=mode,ownership "$src" "${BUILDROOT}${dest}"
+     else
+         command install -Dm"$mode" "$src" "${BUILDROOT}${dest}"
++    fi || return
++    # only /usr: hooks reuse temp files with new contents
++    if [[ "$src" == /usr/* ]]; then
++        _addedfiles["$added"]="$src"
+     fi
+ }
+ 
+@@ -1362,7 +1385,9 @@
+     #   absolute directory with a leading /
+     #   A subdirectory with a = prefix, like =drivers/hid
+ 
+-    local moduledir symbols="$1" directories=("${@:2}")
++    local moduledir name symbols="$1" directories=("${@:2}")
++    local -i checked=0
++    [[ "${FUNCNAME[2]}" == 'add_checked_modules_from_symbol' ]] && checked=${#_autodetect_cache[@]}
+     for dir in "${directories[@]}"; do
+         case "${dir::1}" in
+             = )
+@@ -1383,10 +1408,10 @@
+         }
+ 
+         while read -r -d '' mod; do
++            name="${mod##*/}" name="${name%.ko*}" name="${name//-/_}"
++            (( checked )) && [[ ! -v _autodetect_cache["$name"] ]] && continue
+             if module_matches "^($symbols)" "$mod" &> /dev/null; then
+-                mod=${mod##*/}
+-                mod="${mod%.ko*}"
+-                printf '%s\n' "${mod//-/_}"
++                printf '%s\n' "$name"
+             fi
+         done < <(LC_ALL=C.UTF-8 find "$moduledir" -name '*.ko*' -print0 2>/dev/null)
+     done
+@@ -1398,25 +1423,16 @@
+ 
+     mapfile -t mods < <(find_module_from_symbol "$symbol" "${paths[@]}")
+     if (( ! ${#mods[@]} )); then
++        # Do not fail if no autodetected module has the symbol
++        if [[ "${FUNCNAME[1]}" == 'add_checked_modules_from_symbol' ]] && (( ${#_autodetect_cache[@]} )); then
++            return 0
++        fi
+         paths=("${paths[@]#=}") paths=("${paths[@]/#/\'}") paths=("${paths[@]/%/\',}")
+         local path_string="${paths[*]}"
+         warning "No module containing the symbol '%s' found in: %s" "$symbol" "${path_string%,}"
+         return 1
+     fi
+ 
+-    # add_checked_modules_from_symbol
+-    if [[ "${FUNCNAME[1]}" == 'add_checked_modules_from_symbol' ]]; then
+-        # _autodetect_cache is declared in mkinitcpio and assigned in install/autodetect
+-        # shellcheck disable=SC2154
+-        if (( ${#_autodetect_cache[@]} )); then
+-            mapfile -t mods < <(printf '%s\n' "${mods[@]}" | grep -xFf <(printf '%s\n' "${!_autodetect_cache[@]}"))
+-            # Do not fail if no autodetected module has the symbol
+-            if (( ! ${#mods[@]} )); then
+-                return 0
+-            fi
+-        fi
+-    fi
+-
+     map add_module "${mods[@]}"
+ }
+ 
+--- a/mkinitcpio
++++ b/mkinitcpio
+@@ -248,7 +248,7 @@
+     pushd "$root" >/dev/null || return
+ 
+     # Reproducibility: set all timestamps to 0
+-    LC_ALL=C.UTF-8 find . -mindepth 1 -execdir touch -hcd '@0' '{}' +
++    LC_ALL=C.UTF-8 find . -mindepth 1 -exec touch -hcd '@0' '{}' +
+ 
+     # If this pipeline changes, |pipeprogs| below needs to be updated as well.
+     LC_ALL=C.UTF-8 find . -mindepth 1 -printf '%P\0' \

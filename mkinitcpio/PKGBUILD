@@ -1,0 +1,51 @@
+# Maintainer: Giancarlo Razzolini <grazzolini@archlinux.org>
+# Maintainer: Lukas Fleischer <lfleischer@archlinux.org>
+# Contributor: Morten Linderud <foxboron@archlinux.org>
+# Contributor: Dave Reisner <dreisner@archlinux.org>
+# Contributor: Thomas Bächler <thomas@archlinux.org>
+
+pkgname=mkinitcpio
+pkgver=42.2
+pkgrel=2
+pkgdesc="Modular initramfs image creation utility"
+arch=('any')
+url='https://gitlab.archlinux.org/archlinux/mkinitcpio/mkinitcpio'
+license=('GPL-2.0-only')
+depends=('awk' 'mkinitcpio-busybox' 'kmod' 'util-linux' 'libarchive' 'coreutils'
+         'bash' 'binutils' 'diffutils' 'findutils' 'grep' 'gzip' 'filesystem' 'zstd' 'systemd')
+checkdepends=('bats' 'bats-assert' 'lzop')
+makedepends=('asciidoctor' 'git' 'meson')
+optdepends=('xz: Use lzma or xz compression for the initramfs image'
+            'bzip2: Use bzip2 compression for the initramfs image'
+            'lzop: Use lzo compression for the initramfs image'
+            'lz4: Use lz4 compression for the initramfs image'
+            'mkinitcpio-nfs-utils: Support for root filesystem on NFS'
+            'systemd-ukify: alternative UKI generator')
+provides=('initramfs')
+backup=('etc/mkinitcpio.conf')
+source=("git+$url.git#tag=v${pkgver}?signed"
+        0001-faster-image-builds.patch)
+sha512sums=('ddc6cb65586ea690ebdcf04f12eb0b441306efc900fb3045816512ec43b25cdec484d72cb1cbb928911a14ffd8637b14a2b7d0706232dd58797a3a07b0d40fc2'
+            '3e7e3ea0742852f216651f7f4fba26623128baee66d295f58d0551bfc25c985db6e1a3967ce1a7ab7d9bbabc6f8628554132e7a5d8eee0bb261a048eddd6aa16')
+b2sums=('b2fb0987878f13a26ebae0c2b4a75b15f52d3f1f8d5eb46ba7e8114629889070472232a4cb5cb259a3fae0c1658ac2d049f17933bbaa6bab9fdd31cd8af18640'
+        '114282f4fce0d5b3275217f72acdbf079c2fb81f6544cbb8293a7834144c872ad56e438d63ded745613ddca668c90bbb71dcac5c69072b3670bf69257da092c8')
+validpgpkeys=('ECCAC84C1BA08A6CC8E63FBBF22FB1D78A77AEAB'    # Giancarlo Razzolini
+              'BB8E6F1B81CF0BB301D74D1CBF425A01E68B38EF')   # nl6720
+
+prepare() {
+	cd "$pkgname"
+	patch -Np1 -i ../0001-faster-image-builds.patch
+}
+
+build(){
+	arch-meson -Dsystemd_hooks=true "$pkgname" build
+	meson compile -C build
+}
+
+check() {
+	meson test -C build
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir"
+}
