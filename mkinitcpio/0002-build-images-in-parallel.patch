@@ -1,0 +1,49 @@
+--- a/mkinitcpio
++++ b/mkinitcpio
+@@ -763,6 +763,23 @@
+     exit "$ret"
+ )
+ 
++build_presets() {
++    local -i r=0 log pid
++
++    while (( $# > 1 )); do
++        exec {log}< <(trap - INT; MKINITCPIO_TAKE_TURNS=1 process_preset "$2" 2>&1)
++        pid=$!
++        MKINITCPIO_TAKE_TURNS=1 process_preset "$1" || (( ++r ))
++        cat <&"$log"
++        wait "$pid" || (( ++r ))
++        exec {log}<&-
++        shift 2
++    done
++    (( ! $# )) || process_preset "$1" || (( ++r ))
++
++    return "$r"
++}
++
+ preload_builtin_modules() {
+     local modname field value
+     local -a path
+@@ -1058,7 +1075,7 @@
+ 
+ # use preset $_optpreset (exits after processing)
+ if (( ${#_optpreset[*]} )); then
+-    map process_preset "${_optpreset[@]}"
++    build_presets "${_optpreset[@]}"
+     exit
+ fi
+ 
+@@ -1219,6 +1236,13 @@
+ # Set umask to create initramfs images and unified kernel images as 600
+ umask 077
+ 
++# /boot may not have room for two new images
++if [[ -n "$MKINITCPIO_TAKE_TURNS" ]]; then
++    unset MKINITCPIO_TAKE_TURNS
++    exec {lock}<"$0"
++    flock "$lock"
++fi
++
+ if [[ -n "$_optgenimg" ]]; then
+     build_image "$_optgenimg" "$_optcompress" || exit 1
+     _generated+=("$_optgenimg")

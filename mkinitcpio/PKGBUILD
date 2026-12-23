@@ -24,17 +24,21 @@ optdepends=('xz: Use lzma or xz compression for the initramfs image'
 provides=('initramfs')
 backup=('etc/mkinitcpio.conf')
 source=("git+$url.git#tag=v${pkgver}?signed"
-        0001-faster-image-builds.patch)
+        0001-faster-image-builds.patch
+        0002-build-images-in-parallel.patch)
 sha512sums=('ddc6cb65586ea690ebdcf04f12eb0b441306efc900fb3045816512ec43b25cdec484d72cb1cbb928911a14ffd8637b14a2b7d0706232dd58797a3a07b0d40fc2'
-            '3e7e3ea0742852f216651f7f4fba26623128baee66d295f58d0551bfc25c985db6e1a3967ce1a7ab7d9bbabc6f8628554132e7a5d8eee0bb261a048eddd6aa16')
+            '3e7e3ea0742852f216651f7f4fba26623128baee66d295f58d0551bfc25c985db6e1a3967ce1a7ab7d9bbabc6f8628554132e7a5d8eee0bb261a048eddd6aa16'
+            'f0f9fa13befe84253725f64e8e0b379bb7f977ee59b113467aaff39f5e02e6323b57c98f7a51a5129364e392dec1f87afa7204cf89565a8e7e3f221b65726053')
 b2sums=('b2fb0987878f13a26ebae0c2b4a75b15f52d3f1f8d5eb46ba7e8114629889070472232a4cb5cb259a3fae0c1658ac2d049f17933bbaa6bab9fdd31cd8af18640'
-        '114282f4fce0d5b3275217f72acdbf079c2fb81f6544cbb8293a7834144c872ad56e438d63ded745613ddca668c90bbb71dcac5c69072b3670bf69257da092c8')
+        '114282f4fce0d5b3275217f72acdbf079c2fb81f6544cbb8293a7834144c872ad56e438d63ded745613ddca668c90bbb71dcac5c69072b3670bf69257da092c8'
+        '9f80b17264789149b76a8415b2403bcc154b14d37c76b0b646291d9c4bbdfc0d3c50a481af6cf4f71f36e705123d851ab10fbb86bf7eef41d4f0c87fe87bd7b8')
 validpgpkeys=('ECCAC84C1BA08A6CC8E63FBBF22FB1D78A77AEAB'    # Giancarlo Razzolini
               'BB8E6F1B81CF0BB301D74D1CBF425A01E68B38EF')   # nl6720
 
 prepare() {
 	cd "$pkgname"
 	patch -Np1 -i ../0001-faster-image-builds.patch
+	patch -Np1 -i ../0002-build-images-in-parallel.patch
 }
 
 build(){
