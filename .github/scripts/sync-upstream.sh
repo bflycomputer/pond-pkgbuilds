@@ -248,10 +248,16 @@ Upstream-URL: https://redirect.github.com/$upstream_repository/commit/$upstream_
 # Export the merged recipe's kernel version so patch changes appear in the PR.
 refresh_kernel_patches() {
   local pond_path="$1"
+  local upstream_path="$2"
   local recipe="$1/PKGBUILD"
-  local tag kernel_git scratch report_file status=0
+  local version tag kernel_git scratch report_file status=0
 
-  tag="cachyos-$(sed -n 's/^_major=//p' "$recipe").$(sed -n 's/^_minor=//p' "$recipe")-$(sed -n 's/^_tagrel=//p' "$recipe")"
+  version="$(<"$recipe")"
+  # Conflict markers can repeat the version fields, so use the version being synced.
+  if grep -q '^<<<<<<< ' "$recipe"; then
+    version="$(git show "$upstream_ref:$upstream_path/PKGBUILD")" || return 1
+  fi
+  tag="cachyos-$(sed -n 's/^_major=//p' <<<"$version").$(sed -n 's/^_minor=//p' <<<"$version")-$(sed -n 's/^_tagrel=//p' <<<"$version")"
   [[ "$tag" =~ ^cachyos-[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || {
     printf 'unexpected kernel version in %s: %s\n' "$recipe" "$tag" >&2
     return 1
@@ -340,7 +346,7 @@ sync_package() {
   done
 
   if [[ -f "$pond_path/patches/cachyos/rules" ]]; then
-    refresh_kernel_patches "$pond_path" || return 1
+    refresh_kernel_patches "$pond_path" "$upstream_path" || return 1
   fi
 
   if git diff --quiet "origin/$branch" HEAD; then
