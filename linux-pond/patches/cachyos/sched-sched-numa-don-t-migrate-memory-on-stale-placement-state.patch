@@ -1,0 +1,69 @@
+From: Andrea Righi <arighi@nvidia.com>
+Date: Tue, 24 Nov 2026 07:59:08 +0100
+Subject: sched/numa: Don't migrate memory on stale placement state
+CachyOS-Branch: sched
+
+# When NUMA balancing is disabled or NUMA_BALANCING_NORMAL is cleared at
+# runtime, the memory side of NUMA balancing doesn't stop right away:
+#
+#  - PTEs and PMDs armed for hinting faults before the change can fault
+#    much later, and should_numa_migrate_memory() then migrates the folio
+#    based on the last cpupid, the numa_group statistics and
+#    p->numa_preferred_nid, as if NUMA_BALANCING_NORMAL was still set.
+#
+#  - A task_numa_work() queued before NUMA balancing is disabled still
+#    runs a full scan pass, arming the folios on the slower memory tiers
+#    for hinting faults.
+#
+# In should_numa_migrate_memory(), keep the promotion of folios from the
+# slower tiers, which only depends on the memory tiering mode and the
+# fault latency, and only migrate the other folios with
+# NUMA_BALANCING_NORMAL set, so that a leftover hinting fault just
+# restores the mapping. This covers a disabled NUMA balancing as well,
+# since the mode is 0 then.
+#
+# Skip the scan in task_numa_work() when sched_numa_balancing is disabled,
+# after re-arming the work, so it can be queued again when NUMA balancing
+# is re-enabled. The memory tiering mode alone still needs the scan to
+# promote folios, so it is not affected.
+#
+# Signed-off-by: Andrea Righi <arighi@nvidia.com>
+# Signed-off-by: Peter Zijlstra (Intel) <peterz@infradead.org>
+# Signed-off-by: Ingo Molnar <mingo@kernel.org>
+# Link: https://patch.msgid.link/20261124070011.2498455-3-arighi@nvidia.com
+# (cherry picked from commit a22db8286eea835fc08fdeb26e1b95abfd973082)
+---
+diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
+index 34a4df5d3c17..d62bd304a206 100644
+--- a/kernel/sched/fair.c
++++ b/kernel/sched/fair.c
+@@ -2903,6 +2903,15 @@ bool should_numa_migrate_memory(struct task_struct *p, struct folio *folio,
+ 		return !numa_promotion_rate_limit(pgdat, rate_limit, nr);
+ 	}
+ 
++	/*
++	 * Past this point the folio is migrated based on the task placement
++	 * state, which only NUMA_BALANCING_NORMAL does. If it was cleared,
++	 * or NUMA balancing disabled, since this hinting fault was armed, just
++	 * restore the mapping.
++	 */
++	if (!(sysctl_numa_balancing_mode & NUMA_BALANCING_NORMAL))
++		return false;
++
+ 	this_cpupid = cpu_pid_to_cpupid(dst_cpu, current->pid);
+ 	last_cpupid = folio_xchg_last_cpupid(folio, this_cpupid);
+ 
+@@ -4306,6 +4315,13 @@ static void task_numa_work(struct callback_head *work)
+ 	if (p->flags & PF_EXITING)
+ 		return;
+ 
++	/*
++	 * NUMA balancing may have been disabled after this work was queued,
++	 * don't arm new hinting faults.
++	 */
++	if (!static_branch_likely(&sched_numa_balancing))
++		return;
++
+ 	/*
+ 	 * Memory is pinned to only one NUMA node via cpuset.mems, naturally
+ 	 * no page can be migrated.

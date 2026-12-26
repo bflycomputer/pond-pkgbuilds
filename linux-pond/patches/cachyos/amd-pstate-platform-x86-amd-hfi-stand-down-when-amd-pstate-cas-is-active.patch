@@ -1,0 +1,59 @@
+From: Krishnamoorthi M <krishnamoorthi.m@amd.com>
+Date: Fri, 11 Dec 2026 15:25:30 +0530
+Subject: platform/x86/amd: hfi: Stand down when amd-pstate CAS is active
+CachyOS-Branch: amd-pstate
+
+# amd-pstate CAS publishes per-CPU capacities through
+# arch_set_cpu_capacity() and topology_set_cpu_scale(), allowing the
+# scheduler to use SD_ASYM_CPUCAPACITY for domains spanning CPUs with
+# different capacities.
+#
+# amd-hfi instead sets ITMT core priorities and enables SD_ASYM_PACKING
+# through sched_set_itmt_support(). It does not modify the capacity values
+# published by amd-pstate. Running both would combine HFI-driven
+# priority-based packing with capacity-aware scheduling.
+#
+# Prefer capacity-aware scheduling when amd-pstate CAS is active by
+# preventing amd-hfi from enabling its ITMT-based packing. Defer HFI driver
+# initialization to a late initcall so amd-pstate establishes the CAS state
+# before HFI checks whether it is active.
+#
+# Reviewed-by: Mario Limonciello (AMD) <superm1@kernel.org>
+# Signed-off-by: Krishnamoorthi M <krishnamoorthi.m@amd.com>
+# Signed-off-by: Vishal Badole <Vishal.Badole@amd.com>
+# Link: https://patch.msgid.link/20261211095530.241962-4-Vishal.Badole@amd.com
+---
+diff --git a/drivers/platform/x86/amd/hfi/hfi.c b/drivers/platform/x86/amd/hfi/hfi.c
+index 86a7f4332c35..73e53203a838 100644
+--- a/drivers/platform/x86/amd/hfi/hfi.c
++++ b/drivers/platform/x86/amd/hfi/hfi.c
+@@ -27,6 +27,7 @@
+ #include <linux/topology.h>
+ #include <linux/workqueue.h>
+ 
++#include <asm/amd/amd-pstate.h>
+ #include <asm/cpu_device_id.h>
+ 
+ #include <acpi/pcc.h>
+@@ -536,6 +537,12 @@ static int __init amd_hfi_init(void)
+ 	    !cpu_feature_enabled(X86_FEATURE_AMD_WORKLOAD_CLASS))
+ 		return -ENODEV;
+ 
++	/* amd-pstate CAS owns heterogeneous core scheduling when enabled. */
++	if (amd_pstate_cas_active()) {
++		pr_debug("amd-pstate CAS is active, not loading amd-hfi\n");
++		return -ENODEV;
++	}
++
+ 	ret = platform_driver_register(&amd_hfi_driver);
+ 	if (ret)
+ 		pr_err("failed to register HFI driver\n");
+@@ -547,7 +554,7 @@ static __exit void amd_hfi_exit(void)
+ {
+ 	platform_driver_unregister(&amd_hfi_driver);
+ }
+-module_init(amd_hfi_init);
++late_initcall(amd_hfi_init);
+ module_exit(amd_hfi_exit);
+ 
+ MODULE_LICENSE("GPL");

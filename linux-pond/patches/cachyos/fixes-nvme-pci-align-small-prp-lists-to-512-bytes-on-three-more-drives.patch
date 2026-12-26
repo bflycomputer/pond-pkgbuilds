@@ -1,0 +1,54 @@
+From: Peter Jung <ptr1337@cachyos.org>
+Date: Sat, 26 Dec 2026 09:01:14 +0100
+Subject: nvme-pci: align small PRP lists to 512 bytes on three more drives
+CachyOS-Branch: fixes
+
+# The Kingston NV2 (2646:5017), UMIS RPJYJ1T24MML1AWY (1cc4:6c14)
+# and Intel 670p (8086:f1aa) trigger IOMMU read faults on 132 KiB
+# reads. With the DMA mapping size clamp removed, a page-aligned read
+# of that size fills a 256-byte PRP list. If the list ends at a page
+# boundary, a controller reading past it can access an unmapped page.
+#
+# Set NVME_QUIRK_DMAPOOL_ALIGN_512 for these controllers to keep the
+# list away from the end of the page. Reporters saw no further faults
+# with the quirk enabled, including a drop from 60 to zero faults in
+# about 243,000 reads on the Intel 670p.
+#
+# OpenAI Codex drafted the table entries and changelog and verified
+# the compiled PCI ID table.
+#
+# Fixes: 2e8e30b3cf9f ("Revert "nvme-pci: clamp max_hw_sectors based on DMA optimized limitation"")
+# Link: https://github.com/CachyOS/linux-cachyos/issues/1257
+# Link: https://github.com/omacom/omarchy/issues/24182#issuecomment-7977169910
+---
+diff --git a/drivers/nvme/host/pci.c b/drivers/nvme/host/pci.c
+index 5aef4dbe9a5a..843687ea8015 100644
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -4393,6 +4393,8 @@ static const struct pci_device_id nvme_id_table[] = {
+ 				NVME_QUIRK_DISABLE_WRITE_ZEROES, },
+ 	{ PCI_VDEVICE(INTEL, 0xf1a6),	/* Intel 760p/Pro 7600p */
+ 		.driver_data = NVME_QUIRK_IGNORE_DEV_SUBNQN, },
++	{ PCI_VDEVICE(INTEL, 0xf1aa),	/* Intel 670p */
++		.driver_data = NVME_QUIRK_DMAPOOL_ALIGN_512, },
+ 	{ PCI_VDEVICE(INTEL, 0x5845),	/* Qemu emulated controller */
+ 		.driver_data = NVME_QUIRK_IDENTIFY_CNS |
+ 				NVME_QUIRK_DISABLE_WRITE_ZEROES |
+@@ -4489,6 +4491,8 @@ static const struct pci_device_id nvme_id_table[] = {
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
+ 	{ PCI_DEVICE(0x1cc4, 0x6b04),   /* UMIS AM6B0 */
+ 		.driver_data = NVME_QUIRK_DMAPOOL_ALIGN_512, },
++	{ PCI_DEVICE(0x1cc4, 0x6c14),	/* UMIS RPJYJ1T24MML1AWY */
++		.driver_data = NVME_QUIRK_DMAPOOL_ALIGN_512, },
+ 	{ PCI_DEVICE(0x2646, 0x2262),   /* KINGSTON SKC2000 NVMe SSD */
+ 		.driver_data = NVME_QUIRK_NO_DEEPEST_PS, },
+ 	{ PCI_DEVICE(0x2646, 0x2263),   /* KINGSTON A2000 NVMe SSD  */
+@@ -4499,6 +4503,8 @@ static const struct pci_device_id nvme_id_table[] = {
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
+ 	{ PCI_DEVICE(0x2646, 0x5016),   /* KINGSTON OM3PGP4xxxxP OS21011 NVMe SSD */
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
++	{ PCI_DEVICE(0x2646, 0x5017),	/* Kingston NV2 */
++		.driver_data = NVME_QUIRK_DMAPOOL_ALIGN_512, },
+ 	{ PCI_DEVICE(0x2646, 0x501A),   /* KINGSTON OM8PGP4xxxxP OS21005 NVMe SSD */
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
+ 	{ PCI_DEVICE(0x2646, 0x501B),   /* KINGSTON OM8PGP4xxxxQ OS21005 NVMe SSD */

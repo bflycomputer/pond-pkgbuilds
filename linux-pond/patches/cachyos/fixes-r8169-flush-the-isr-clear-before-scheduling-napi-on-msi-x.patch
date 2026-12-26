@@ -1,0 +1,41 @@
+From: Peter Jung <ptr1337@cachyos.org>
+Date: Thu, 24 Dec 2026 10:22:53 +0100
+Subject: r8169: flush the ISR clear before scheduling NAPI on MSI-X
+CachyOS-Branch: fixes
+
+# Since RTL8127A uses the new interrupt mapping, TX completions have their
+# own MSI-X vector and only that vector's NAPI instance cleans the TX ring.
+# rtl8169_interrupt_msix() clears the vector's ISR bit with a posted write
+# and schedules NAPI right away. The write can reach the chip after NAPI
+# has checked the descriptors, and then wipes the event of a descriptor
+# that completed in between. No further TX interrupt is raised, and the
+# queue stalls until the netdev watchdog resets the chip after about 5s.
+#
+# Before the new mapping, a single NAPI instance cleaned both TX and RX,
+# so any received packet hid a lost TX event.
+#
+# Read back a register to flush the write before scheduling NAPI.
+#
+# The reporter saw 12 to 21 TX timeouts per 407 s on an RTL8127A at 10Gbps
+# with 7.4.0, and none in a run of about 7 minutes with this change.
+#
+# Fixes: 677f8f8c4c5f ("r8169: add support for new interrupt mapping")
+# Link: https://github.com/CachyOS/linux-cachyos/issues/1264
+---
+diff --git a/drivers/net/ethernet/realtek/r8169_main.c b/drivers/net/ethernet/realtek/r8169_main.c
+index 1da64c6e39e2..6c18471f856c 100644
+--- a/drivers/net/ethernet/realtek/r8169_main.c
++++ b/drivers/net/ethernet/realtek/r8169_main.c
+@@ -5570,6 +5570,12 @@ static irqreturn_t rtl8169_interrupt_msix(int irq, void *dev_instance)
+ 	rtl8169_disable_hw_interrupt_msix(tp, message_id);
+ 	rtl8169_clear_hw_isr(tp, message_id);
+ 
++	/* The ISR clear is a posted write. Flush it before NAPI looks at the
++	 * descriptors, otherwise it can reach the chip late and wipe the event
++	 * of a descriptor that completed after NAPI had checked it.
++	 */
++	rtl_pci_commit(tp);
++
+ 	napi_schedule(napi);
+ 
+ 	return IRQ_HANDLED;
