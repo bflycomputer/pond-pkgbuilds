@@ -122,10 +122,10 @@ index df22113db9cd..3b0ed46dfc23 100644
  	/* With PTI, we unconditionally serialize before running user code. */
  	if (cpu_feature_enabled(X86_FEATURE_PTI))
 diff --git a/include/linux/perf_event.h b/include/linux/perf_event.h
-index 2d5e7687875b..b422c06a7523 100644
+index aa8ce4f29bc8..005a5bb115bb 100644
 --- a/include/linux/perf_event.h
 +++ b/include/linux/perf_event.h
-@@ -1616,7 +1616,7 @@ static inline void perf_event_task_migrate(struct task_struct *task)
+@@ -1641,7 +1641,7 @@ static inline void perf_event_task_migrate(struct task_struct *task)
  		task->sched_migrated = 1;
  }
  
@@ -277,10 +277,10 @@ index 82825e775499..ce83fc74387d 100644
  	if (vtime_accounting_enabled_this_cpu())
  		vtime_task_switch_generic(prev);
 diff --git a/kernel/sched/core.c b/kernel/sched/core.c
-index 5d38537dd751..7563d55d1d80 100644
+index 4fa1c4b37a67..51f4e8c302c5 100644
 --- a/kernel/sched/core.c
 +++ b/kernel/sched/core.c
-@@ -5097,7 +5097,7 @@ static inline void prepare_task(struct task_struct *next)
+@@ -5175,7 +5175,7 @@ static inline void prepare_task(struct task_struct *next)
  	WRITE_ONCE(next->on_cpu, 1);
  }
  
@@ -289,7 +289,7 @@ index 5d38537dd751..7563d55d1d80 100644
  {
  	/*
  	 * This must be the very last reference to @prev from this CPU. After
-@@ -5141,7 +5141,7 @@ static void zap_balance_callbacks(struct rq *rq)
+@@ -5219,7 +5219,7 @@ static void zap_balance_callbacks(struct rq *rq)
  	rq->balance_callback = found ? &balance_push_callback : NULL;
  }
  
@@ -298,7 +298,7 @@ index 5d38537dd751..7563d55d1d80 100644
  {
  	void (*func)(struct rq *rq);
  	struct balance_callback *next;
-@@ -5176,7 +5176,7 @@ struct balance_callback balance_push_callback = {
+@@ -5254,7 +5254,7 @@ struct balance_callback balance_push_callback = {
  	.func = balance_push,
  };
  
@@ -307,7 +307,7 @@ index 5d38537dd751..7563d55d1d80 100644
  __splice_balance_callbacks(struct rq *rq, bool split)
  {
  	struct balance_callback *head = rq->balance_callback;
-@@ -5250,7 +5250,7 @@ prepare_lock_switch(struct rq *rq, struct task_struct *next, struct rq_flags *rf
+@@ -5328,7 +5328,7 @@ prepare_lock_switch(struct rq *rq, struct task_struct *next, struct rq_flags *rf
  	__acquire(__rq_lockp(this_rq()));
  }
  
@@ -316,7 +316,7 @@ index 5d38537dd751..7563d55d1d80 100644
  	__releases(__rq_lockp(rq))
  {
  	/*
-@@ -5284,7 +5284,7 @@ static inline void kmap_local_sched_out(void)
+@@ -5362,7 +5362,7 @@ static inline void kmap_local_sched_out(void)
  #endif
  }
  
@@ -325,7 +325,7 @@ index 5d38537dd751..7563d55d1d80 100644
  {
  #ifdef CONFIG_KMAP_LOCAL
  	if (unlikely(current->kmap_ctrl.idx))
-@@ -5338,7 +5338,7 @@ prepare_task_switch(struct rq *rq, struct task_struct *prev,
+@@ -5416,7 +5416,7 @@ prepare_task_switch(struct rq *rq, struct task_struct *prev,
   * past. 'prev == current' is still correct but we need to recalculate this_rq
   * because prev may have moved to another CPU.
   */
@@ -335,10 +335,10 @@ index 5d38537dd751..7563d55d1d80 100644
  {
  	struct rq *rq = this_rq();
 diff --git a/kernel/sched/sched.h b/kernel/sched/sched.h
-index 87750d28061f..efd96e9ff137 100644
+index dca89de79de8..2c0a5e35f768 100644
 --- a/kernel/sched/sched.h
 +++ b/kernel/sched/sched.h
-@@ -1481,12 +1481,12 @@ static inline struct cpumask *sched_group_span(struct sched_group *sg);
+@@ -1511,12 +1511,12 @@ static inline struct cpumask *sched_group_span(struct sched_group *sg);
  
  DECLARE_STATIC_KEY_FALSE(__sched_core_enabled);
  
@@ -353,7 +353,7 @@ index 87750d28061f..efd96e9ff137 100644
  {
  	return !static_branch_unlikely(&__sched_core_enabled);
  }
-@@ -1495,7 +1495,7 @@ static inline bool sched_core_disabled(void)
+@@ -1535,7 +1535,7 @@ static inline bool forced_idle_rq(struct rq *rq)
   * Be careful with this function; not for general use. The return value isn't
   * stable unless you actually hold a relevant rq->__lock.
   */
@@ -362,7 +362,7 @@ index 87750d28061f..efd96e9ff137 100644
  {
  	if (sched_core_enabled(rq))
  		return &rq->core->__lock;
-@@ -1503,7 +1503,7 @@ static inline raw_spinlock_t *rq_lockp(struct rq *rq)
+@@ -1543,7 +1543,7 @@ static inline raw_spinlock_t *rq_lockp(struct rq *rq)
  	return &rq->__lock;
  }
  
@@ -371,8 +371,8 @@ index 87750d28061f..efd96e9ff137 100644
  	__returns_ctx_lock(rq_lockp(rq)) /* alias them */
  {
  	if (rq->core_enabled)
-@@ -1606,12 +1606,12 @@ static inline bool sched_core_disabled(void)
- 	return true;
+@@ -1670,12 +1670,12 @@ static inline bool forced_idle_rq(struct rq *rq)
+ 	return false;
  }
  
 -static inline raw_spinlock_t *rq_lockp(struct rq *rq)
@@ -386,7 +386,7 @@ index 87750d28061f..efd96e9ff137 100644
  	__returns_ctx_lock(rq_lockp(rq)) /* alias them */
  {
  	return &rq->__lock;
-@@ -1671,33 +1671,33 @@ extern void raw_spin_rq_lock_nested(struct rq *rq, int subclass)
+@@ -1735,33 +1735,33 @@ extern void raw_spin_rq_lock_nested(struct rq *rq, int subclass)
  extern bool raw_spin_rq_trylock(struct rq *rq)
  	__cond_acquires(true, __rq_lockp(rq));
  
@@ -425,7 +425,7 @@ index 87750d28061f..efd96e9ff137 100644
  	__acquires(__rq_lockp(rq))
  {
  	unsigned long flags;
-@@ -1708,7 +1708,7 @@ static inline unsigned long _raw_spin_rq_lock_irqsave(struct rq *rq)
+@@ -1772,7 +1772,7 @@ static inline unsigned long _raw_spin_rq_lock_irqsave(struct rq *rq)
  	return flags;
  }
  

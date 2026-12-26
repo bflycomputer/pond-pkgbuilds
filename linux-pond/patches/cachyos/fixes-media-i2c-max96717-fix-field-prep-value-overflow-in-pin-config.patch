@@ -1,0 +1,38 @@
+From: Peter Jung <admin@ptr1337.dev>
+Date: Mon, 7 Dec 2026 14:11:03 +0100
+Subject: media: i2c: max96717: fix field_prep() value overflow in pin config
+CachyOS-Branch: fixes
+
+# max96717_conf_pin_config_set_one() disables a single-bit GPIO setting
+# by passing ~en_val to field_prep(). en_val is 0 or 1, so ~en_val is
+# 0xffffffff or 0xfffffffe, which does not fit in the 1-bit fields used
+# on this path. At runtime field_prep() masks the value, so the right
+# bit is written.
+#
+# When the compiler inlines max96717_get_pin_config_reg() and the mask
+# becomes a compile-time constant, field_prep() switches to
+# __FIELD_PREP(), whose compile-time check rejects the value. A Clang
+# build with AutoFDO fails at link time:
+#
+#   ld.lld: error: call to __compiletime_assert_558 marked "dontcall-error": field_prep: value too large for the field
+#
+# Use !en_val instead. Every mask on this path is a single bit and en_val
+# is always 0 or 1, so the written register value is unchanged.
+#
+# Fixes: ea15bcd94f0f ("media: i2c: maxim-serdes: add MAX96717 driver")
+# Signed-off-by: Peter Jung <admin@ptr1337.dev>
+# Link: https://lore.kernel.org/r/20261207131449.418389-1-admin@ptr1337.dev
+---
+diff --git a/drivers/media/i2c/maxim-serdes/max96717.c b/drivers/media/i2c/maxim-serdes/max96717.c
+index c76d092a3019..be430879027b 100644
+--- a/drivers/media/i2c/maxim-serdes/max96717.c
++++ b/drivers/media/i2c/maxim-serdes/max96717.c
+@@ -604,7 +604,7 @@ static int max96717_conf_pin_config_set_one(struct max96717_priv *priv,
+ 	case PIN_CONFIG_OUTPUT_ENABLE:
+ 	case PIN_CONFIG_INPUT_ENABLE:
+ 	case PIN_CONFIG_LEVEL:
+-		val = field_prep(mask, arg ? en_val : ~en_val);
++		val = field_prep(mask, arg ? en_val : !en_val);
+ 
+ 		ret = regmap_update_bits(priv->regmap, reg, mask, val);
+ 		break;

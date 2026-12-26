@@ -1,0 +1,53 @@
+From: Srikar Dronamraju <srikar@linux.ibm.com>
+Date: Fri, 20 Nov 2026 07:19:49 +0530
+Subject: sched/fair: Use runnable task imbalance for asymmetric groups
+CachyOS-Branch: sched
+
+# The current load-balancing logic uses idle CPU counts to estimate
+# imbalance when SD_PREFER_SIBLING is not set. This works reasonably well
+# when groups within a sched_domain are symmetric, since the number of
+# idle CPUs closely tracks the distribution of runnable tasks.
+#
+# However, idle CPU counts become misleading when groups contain different
+# numbers of cores. A larger group naturally has more idle CPUs than a
+# smaller group, even when its workload is proportionally heavier.
+#
+# Consider a sched_domain containing two groups:
+#
+#   Group A: 2 cores, 1 runnable task
+#   Group B: 4 cores, 4 runnable tasks
+#
+# Although Group B is more heavily loaded, it may still report more idle
+# CPUs simply because it contains more cores. Balancing decisions based on
+# idle CPU counts can therefore favor the larger group and pull additional
+# work toward it.
+#
+# The scheduler already uses runnable task distribution when
+# SD_PREFER_SIBLING is enabled, as this provides a more accurate view of
+# load distribution between groups. Apply the same approach when groups
+# have different numbers of cores and calculate imbalance based on
+# runnable tasks instead of idle CPU counts.
+#
+# This improves load balancing on asymmetric topologies and avoids
+# overestimating the capacity available in larger groups.
+#
+# Signed-off-by: Srikar Dronamraju <srikar@linux.ibm.com>
+# Signed-off-by: Peter Zijlstra (Intel) <peterz@infradead.org>
+# Signed-off-by: Ingo Molnar <mingo@kernel.org>
+# Link: https://patch.msgid.link/20261120014946.1355234-7-srikar@linux.ibm.com
+# (cherry picked from commit 305ff902a21e35fcf199088dde3f4f6c7375fa7c)
+---
+diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
+index 52d658c95f81..f63164a358c5 100644
+--- a/kernel/sched/fair.c
++++ b/kernel/sched/fair.c
+@@ -13109,7 +13109,8 @@ static inline void calculate_imbalance(struct lb_env *env, struct sd_lb_stats *s
+ 			return;
+ 		}
+ 
+-		if (busiest->group_weight == 1 || sds->prefer_sibling) {
++		if (busiest->group_weight == 1 || sds->prefer_sibling ||
++				sds->busiest->cores != sds->local->cores) {
+ 			/*
+ 			 * When prefer sibling, evenly spread running tasks on
+ 			 * groups.

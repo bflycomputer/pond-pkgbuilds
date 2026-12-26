@@ -1,0 +1,36 @@
+From: Peter Jung <ptr1337@cachyos.org>
+Date: Thu, 24 Dec 2026 08:37:45 +0100
+Subject: nvme-pci: add NVME_QUIRK_DMAPOOL_ALIGN_512 for Kingston NV3
+CachyOS-Branch: fixes
+
+# A Kingston NV3 (2646:5028, firmware SDQ00103) triggered AMD-Vi page
+# faults on two boots with Linux 7.4. Btrfs also reported checksum
+# errors on the first boot. The faults did not occur on 7.3.10.
+#
+# Removing the DMA mapping size clamp allows a page-aligned 132 KiB
+# transfer to fill a 256-byte PRP list. A controller reading beyond the
+# list can cross into an unmapped page when the list occupies the last
+# slot in a DMA pool page.
+#
+# Align the small descriptors to 512 bytes on this controller. With the
+# same quirk enabled via nvme.quirks, the reporter saw no IOMMU faults
+# or new checksum errors in about 12 hours with translation enabled.
+#
+# OpenAI Codex drafted the changelog and verified the PCI ID table.
+#
+# Fixes: 2e8e30b3cf9f ("Revert "nvme-pci: clamp max_hw_sectors based on DMA optimized limitation"")
+# Link: https://github.com/CachyOS/linux-cachyos/issues/1263
+---
+diff --git a/drivers/nvme/host/pci.c b/drivers/nvme/host/pci.c
+index f58fe6e63f7d..5aef4dbe9a5a 100644
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -4505,6 +4505,8 @@ static const struct pci_device_id nvme_id_table[] = {
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
+ 	{ PCI_DEVICE(0x2646, 0x501E),   /* KINGSTON OM3PGP4xxxxQ OS21011 NVMe SSD */
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
++	{ PCI_DEVICE(0x2646, 0x5028),   /* Kingston NV3 */
++		.driver_data = NVME_QUIRK_DMAPOOL_ALIGN_512, },
+ 	{ PCI_DEVICE(0x2646, 0x502F),   /* KINGSTON OM3SGP4xxxxK NVMe SSD */
+ 		.driver_data = NVME_QUIRK_DISABLE_WRITE_ZEROES, },
+ 	{ PCI_DEVICE(0x1f40, 0x1202),   /* Netac Technologies Co. NV3000 NVMe SSD */
