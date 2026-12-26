@@ -1,0 +1,22 @@
+pkgbase = pond-boot-bless
+	pkgdesc = Boot blessing and automatic rollback helper for Pond OS
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/djgpp6/pond-boot-bless
+	install = pond-boot-bless.install
+	arch = x86_64
+	license = GPL-3.0-or-later
+	checkdepends = grub
+	makedepends = cargo
+	makedepends = git
+	depends = gcc-libs
+	depends = glibc
+	depends = pond-grub-config
+	depends = systemd
+	depends = util-linux
+	optdepends = libnotify: desktop notification after automatic boot rollback
+	options = !lto
+	source = pond-boot-bless::git+https://github.com/djgpp6/pond-boot-bless.git#commit=59097b7982bf06617135730701f0925c22b51fbe
+	sha256sums = SKIP
+
+pkgname = pond-boot-bless
