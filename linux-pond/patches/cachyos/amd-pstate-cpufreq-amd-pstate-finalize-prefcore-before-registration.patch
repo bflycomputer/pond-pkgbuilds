@@ -1,0 +1,45 @@
+From: Vishal Badole <Vishal.Badole@amd.com>
+Date: Fri, 11 Dec 2026 15:25:28 +0530
+Subject: cpufreq: amd-pstate: Finalize prefcore before registration
+CachyOS-Branch: amd-pstate
+
+# The choice between amd-hfi and preferred-core scheduling applies to the
+# whole system. However, the HFI check currently runs during per-CPU
+# initialization and clears the global amd_pstate_prefcore flag.
+#
+# Move the check to amd_pstate_init(), after preferred-core detection and
+# before driver registration.
+#
+# Reviewed-by: Mario Limonciello (AMD) <superm1@kernel.org>
+# Signed-off-by: Vishal Badole <Vishal.Badole@amd.com>
+# Link: https://patch.msgid.link/20261211095530.241962-2-Vishal.Badole@amd.com
+---
+diff --git a/drivers/cpufreq/amd-pstate.c b/drivers/cpufreq/amd-pstate.c
+index 4bedfbfc18b6..3e0308f64477 100644
+--- a/drivers/cpufreq/amd-pstate.c
++++ b/drivers/cpufreq/amd-pstate.c
+@@ -956,13 +956,6 @@ static void amd_pstate_init_prefcore(struct amd_cpudata *cpudata)
+ 	if (!amd_pstate_prefcore)
+ 		return;
+ 
+-	/* should use amd-hfi instead */
+-	if (cpu_feature_enabled(X86_FEATURE_AMD_WORKLOAD_CLASS) &&
+-	    IS_ENABLED(CONFIG_AMD_HFI)) {
+-		amd_pstate_prefcore = false;
+-		return;
+-	}
+-
+ 	cpudata->hw_prefcore = true;
+ 
+ 	/* Priorities must be initialized before ITMT support can be toggled on. */
+@@ -2438,6 +2431,10 @@ static int __init amd_pstate_init(void)
+ 			return ret;
+ 	}
+ 
++	if (cpu_feature_enabled(X86_FEATURE_AMD_WORKLOAD_CLASS) &&
++	    IS_ENABLED(CONFIG_AMD_HFI))
++		amd_pstate_prefcore = false;
++
+ 	ret = amd_pstate_register_driver(cppc_state);
+ 	if (ret) {
+ 		pr_err("failed to register with return %d\n", ret);

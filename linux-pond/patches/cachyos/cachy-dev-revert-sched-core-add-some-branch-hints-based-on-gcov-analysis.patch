@@ -1,0 +1,51 @@
+From: Peter Jung <ptr1337@cachyos.org>
+Date: Sat, 26 Dec 2026 09:23:17 +0100
+Subject: Revert "sched/core: add some branch hints based on gcov analysis"
+CachyOS-Branch: cachy-dev
+
+# This reverts commit 32d0e962f78e832bcfa5d9a1bfadf0779d6e49e7.
+#
+# The hints are correct, but GCC and Clang with AutoFDO generate nearly the
+# same code without them, and VM benchmarks showed no measurable benefit.
+# Drop them to stay closer to upstream.
+---
+diff --git a/kernel/sched/core.c b/kernel/sched/core.c
+index a7fc32010912..4fa1c4b37a67 100644
+--- a/kernel/sched/core.c
++++ b/kernel/sched/core.c
+@@ -701,7 +701,7 @@ void raw_spin_rq_lock_nested(struct rq *rq, int subclass)
+ 
+ 	/* Matches synchronize_rcu() in __sched_core_enable() */
+ 	preempt_disable();
+-	if (likely(sched_core_disabled())) {
++	if (sched_core_disabled()) {
+ 		raw_spin_lock_nested(&rq->__lock, subclass);
+ 		/* preempt_count *MUST* be > 1 */
+ 		preempt_enable_no_resched();
+@@ -913,7 +913,7 @@ void update_rq_clock(struct rq *rq)
+ 	scx_rq_clock_update(rq, clock);
+ 
+ 	delta = clock - rq->clock;
+-	if (unlikely(delta < 0))
++	if (delta < 0)
+ 		return;
+ 	rq->clock += delta;
+ 
+@@ -6332,7 +6332,7 @@ pick_next_task(struct rq *rq, struct rq_flags *rf)
+ 	struct rq *rq_i;
+ 	bool need_sync = false;
+ 
+-	if (likely(!sched_core_enabled(rq)))
++	if (!sched_core_enabled(rq))
+ 		return __pick_next_task(rq, rf);
+ 
+ 	cpu = cpu_of(rq);
+@@ -7909,7 +7909,7 @@ out_unlock:
+ #if !defined(CONFIG_PREEMPTION)
+ int __sched __cond_resched(void)
+ {
+-	if (unlikely(should_resched(0) && !irqs_disabled())) {
++	if (should_resched(0) && !irqs_disabled()) {
+ 		preempt_schedule_common();
+ 		return 1;
+ 	}
