@@ -25,9 +25,24 @@ drop fixup! iosched-*: update ADIOS to *
 # Depends on the excluded ADIOS changes.
 drop CACHY: Use BFQ for SQ devices and mq-deadline for MQ devices
 
+# NAP cpuidle governor.
+drop NAP Governor *
+drop cpuidle: nap: *
+
+# AMD hybrid core scheduling: still under review upstream, wait for mainline.
+drop cpufreq: amd-pstate: Finalize prefcore before registration
+drop cpufreq: amd-pstate: Set asymmetric CPU capacity on hybrid platforms
+drop platform/x86/amd: hfi: Stand down when amd-pstate CAS is active
+
 # Applied and then reverted by CachyOS; exclude both sides.
 drop iommu/amd: Force identity mode for selected GPUs only
 drop Revert "iommu/amd: Force identity mode for selected GPUs only"
+drop locking/rwsem: Don't let readers retain the lock past a queued writer
+drop Revert "locking/rwsem: Don't let readers retain the lock past a queued writer"
+drop sched/core: add some branch hints based on gcov analysis
+drop Revert "sched/core: add some branch hints based on gcov analysis"
+drop drm/amd/pm: Fix SMU messages after system resume for smu 11.0.x
+drop Revert "drm/amd/pm: Fix SMU messages after system resume for smu 11.0.x"
 
 # Loop-scheduling compiler flags: Clang ignores the GCC flag, and the LLVM
 # flag repeats a default. The LLVM commit also adds an x86-only guard that
@@ -40,6 +55,16 @@ drop kbuild: AutoFDO: Disable Profi (-fno-sample-profile-use-profi)
 # Duplicate: mainline's install-extmod-build has packaged the tool since 7.2,
 # and this recipe copies it itself.
 drop kbuild: add resolve_btfids to pacman PKGBUILD
+
+# Build speedup series: only saves build time
+drop kbuild: calculate list, composite object state per object
+drop kbuild: batch module finalisation
+drop kbuild: implement and use depcheck to check dependency timestamps
+drop kbuild: build rust crates in parallel with the rest of the build
+drop kbuild: update build speedup series to v8
+drop modpost: cache section relocation mismatch state
+drop modpost: emit module descriptors as assembly
+drop rust: make exports.o depend on the headers generated for it
 
 # VHBA virtual SCSI adapter (CDEmu).
 drop scsi: Add VHBA driver
@@ -64,20 +89,11 @@ drop drm/edid: for consistency, use mask everywhere for block rev parsing
 drop drm/edid: parse DRM VESA dsc bpp target
 drop drm/amd: use fixed dsc bits-per-pixel from edid
 
-# zram rework
-drop zram: prefix backends printk-s
-drop zram: remove debugfs entry on init failure
-drop zram: zstd: do not allocate empty C/D-dictionaries
-drop zram: lz4hc: pre-initialize dictionary stream in setup_params
-drop zram: lz4: use LZ4_decompress_safe_usingDict()
-drop zram: lz4hc: use LZ4_decompress_safe_usingDict()
-drop zram: zstd: do not use kvzalloc() for zstd allocations
-drop zram: reset writeback state in zram_reset_device()
-drop zram: split zcomp into separate R/W streams
-drop zram: use a singleton compression context for recompression
-drop zram: introduce shared decompression streams
-drop zram: allocate bounce buffer for spanning objects
-drop zram: borrow idle decompression streams in exclusive mode
+# zram rework, and the fixes that depend on it.
+drop-branch zram
+
+# zswap: Pond uses zram.
+drop-branch zswap
 
 # Passive VRR: CachyOS dropped it in 7.4.
 drop drm: Add passive_vrr properties for passive/desktop VRR
