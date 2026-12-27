@@ -136,22 +136,7 @@ _is_lto_kernel() {
     return $?
 }
 
-<<<<<<< HEAD
-_is_ci_build() {
-    [[ -n "$CI" || -n "$GITHUB_RUN_ID" ]]
-    return $?
-}
-
 _pkgsuffix="pond-lts"
-=======
-if _is_lto_kernel && [ "$_use_lto_suffix" = "yes"  ]; then
-    _pkgsuffix="cachyos-lts-lto"
-elif ! _is_lto_kernel && [ "$_use_gcc_suffix" = "yes" ]; then
-    _pkgsuffix="cachyos-lts-gcc"
-else
-    _pkgsuffix="cachyos-lts"
-fi
->>>>>>> d73fb34ed12627215b90e5317502b2815a4cb959
 
 pkgbase="linux-$_pkgsuffix"
 _major=6.18
