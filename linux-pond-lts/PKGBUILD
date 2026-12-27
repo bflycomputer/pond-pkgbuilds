@@ -145,12 +145,12 @@ _pkgsuffix="pond-lts"
 
 pkgbase="linux-$_pkgsuffix"
 _major=6.18
-_minor=68
+_minor=69
 #_minorc=$((_minor+1))
 #_rcver=rc8
 pkgver=${_major}.${_minor}
 _tagrel=1
-pkgrel=2
+pkgrel=1
 _stable=${_major}.${_minor}
 #_stable=${_major}
 #_stablerc=${_major}-${_rcver}
@@ -832,7 +832,7 @@ for _p in "${pkgname[@]}"; do
     }"
 done
 
-b2sums=('9bb924b42a3f8197ad16d80d6cc83039f2560840f7d0b655b9023a65736ffb40cedf6f833b7b482347055a75915207e60d13e3ca061adf2b9c2c3179f05183e8'
+b2sums=('9b242b7d6fa3f113b00613e410f6930bf5ebfb05711812d295e42d0933c390670d51c1234ac1a2ea2cc8ef428aba1b1e0f38c402e2d5ac64bec0e00279e5c885'
         'SKIP'
         '667172f806a3795a304b563da28ef336200132c2a89b31c1798e7ecde81aa19bbbeccd2d12a4d178d4fab3a587c56efdd1c358d881891118457cf3e0523e6219'
         '485afc639ad2ea8d28c31e3aed68377789d312cbc62dd0ded2a10bde92767c34bc9c0cddd129b16f28a2035464290fc20f9b0790e002cb65fe851db95c958a2c'
