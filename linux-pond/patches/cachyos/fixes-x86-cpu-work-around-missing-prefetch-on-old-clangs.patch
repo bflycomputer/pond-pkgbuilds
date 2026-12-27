@@ -1,0 +1,73 @@
+From: Martin Leitner-Ankerl <martin.ankerl@gmail.com>
+Date: Sun, 13 Dec 2026 07:50:42 +0100
+Subject: x86/cpu: Work around missing prefetch on old clangs
+CachyOS-Branch: fixes
+
+# x86-64 does not define ARCH_HAS_PREFETCH, so prefetch() evaluates to the
+# generic definition of __builtin_prefetch(). Clang versions prior to 24
+# silently drop __builtin_prefetch() when -mno-sse is used, although every
+# 64-bit CPU supports prefetcht0 and it does not touch the SSE registers.
+# GCC has the correct behavior.
+#
+# Define prefetch() using prefetcht0 in inline assembly for these clang
+# versions. Fixed clang versions and GCC keep using __builtin_prefetch().
+# 32-bit already has its own prefetch() and is not affected.
+#
+# Also define ARCH_HAS_PREFETCH on 64-bit, so that prefetch_range() is no
+# longer empty.
+#
+# On an mlx5 receive path (Xeon Gold 6548N, ConnectX-7 at 200G, 18 Mpps)
+# this reduces cycles per packet from 2423 to 2046 (-16%).
+#
+# Fixes: ab483570a13b ("x86 & generic: change to __builtin_prefetch()")
+# Link: https://github.com/llvm/llvm-project/commit/9682f1ea33e3f15c40b0405d03c7571465505ac1
+# Signed-off-by: Martin Leitner-Ankerl <martin.ankerl@gmail.com>
+# Tested-by: Joe Damato <joe@dama.to>
+# Acked-by: Nick Desaulniers <ndesaulniers@google.com>
+# Link: https://patch.msgid.link/20261213065042.1586041-1-martin.ankerl@gmail.com
+# [ Peter Jung: Shortened the changelog, based on the review feedback ]
+# Signed-off-by: Peter Jung <ptr1337@cachyos.org>
+---
+diff --git a/arch/x86/include/asm/processor.h b/arch/x86/include/asm/processor.h
+index 77488ff5eb8c..746097076c11 100644
+--- a/arch/x86/include/asm/processor.h
++++ b/arch/x86/include/asm/processor.h
+@@ -624,15 +624,29 @@ extern int			bootloader_version;
+ extern char			ignore_fpu_irq;
+ 
+ #define HAVE_ARCH_PICK_MMAP_LAYOUT 1
++#define ARCH_HAS_PREFETCH
+ #define ARCH_HAS_PREFETCHW
+ 
+ #ifdef CONFIG_X86_32
+ # define BASE_PREFETCH		""
+-# define ARCH_HAS_PREFETCH
+ #else
+ # define BASE_PREFETCH		"prefetcht0 %1"
+ #endif
+ 
++#ifdef CONFIG_X86_64
++#if defined(CONFIG_CC_IS_CLANG) && CONFIG_CLANG_VERSION < 240000
++/*
++ * The kernel builds with -mno-sse, and clang before 24 then drops
++ * __builtin_prefetch() without a warning. Every x86-64 CPU has prefetcht0.
++ */
++static inline void prefetch(const void *x)
++{
++	asm("prefetcht0 %0" : : "m" (*(const char *)x));
++}
++#else
++#define prefetch(x) __builtin_prefetch(x)
++#endif
++#else
+ /*
+  * Prefetch instructions for Pentium III (+) and AMD Athlon (+)
+  *
+@@ -645,6 +659,7 @@ static inline void prefetch(const void *x)
+ 			  X86_FEATURE_XMM,
+ 			  "m" (*(const char *)x));
+ }
++#endif /* CONFIG_X86_64 */
+ 
+ /*
+  * 3dnow prefetch to get an exclusive cache line.

@@ -1,0 +1,42 @@
+From: Peter Jung <ptr1337@cachyos.org>
+Date: Wed, 23 Dec 2026 13:04:34 +0100
+Subject: ACPI: PNP: Leave MSFT0101 TPMs to platform drivers
+CachyOS-Branch: fixes
+
+# Some systems advertise Intel PTT with _HID MSFT0101 and _CID PNP0C31.
+# The PNP scan handler claims the compatible ID and prevents ACPI from
+# creating a platform device. Since the conversion of tpm_crb to a
+# platform driver, this leaves CRB TPMs without a driver. The PNP driver
+# in tpm_tis declines them based on the TPM2 start method.
+#
+# Skip PNP attachment for the MSFT0101 hardware ID. Both tpm_crb and
+# tpm_tis already match this ID on the platform bus and check the TPM2
+# start method, so the ACPI scan code need not parse the TPM2 table.
+# Legacy devices with _HID PNP0C31 remain on the PNP bus.
+#
+# Reproduced with QEMU and swtpm by adding _CID PNP0C31 to the emulated
+# TPM via an SSDT. Verified CRB and FIFO TPM 2.0 devices with and without
+# the added ID, and a TPM 1.2 device on PNP.
+#
+# OpenAI Codex drafted the change and ran the QEMU tests for issue #1200.
+#
+# Fixes: 48fe2cddc85c ("tpm_crb: Convert ACPI driver to a platform one")
+# Link: https://github.com/CachyOS/linux-cachyos/issues/1200
+---
+diff --git a/drivers/acpi/acpi_pnp.c b/drivers/acpi/acpi_pnp.c
+index da886923b008..132ecb7d767e 100644
+--- a/drivers/acpi/acpi_pnp.c
++++ b/drivers/acpi/acpi_pnp.c
+@@ -342,7 +342,11 @@ static bool acpi_pnp_match(const char *idstr, const struct acpi_device_id **matc
+ static int acpi_pnp_attach(struct acpi_device *adev,
+ 			   const struct acpi_device_id *id)
+ {
+-	return true;
++	/*
++	 * Some TPM 2.0 devices list PNP0C31 as a compatible ID.  Let
++	 * tpm_crb or tpm_tis bind to the MSFT0101 platform device.
++	 */
++	return !acpi_dev_hid_match(adev, "MSFT0101");
+ }
+ 
+ static struct acpi_scan_handler acpi_pnp_handler = {

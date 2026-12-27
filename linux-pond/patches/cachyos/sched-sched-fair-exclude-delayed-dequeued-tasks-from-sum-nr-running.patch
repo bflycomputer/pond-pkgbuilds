@@ -1,0 +1,44 @@
+From: Srikar Dronamraju <srikar@linux.ibm.com>
+Date: Fri, 20 Nov 2026 07:19:48 +0530
+Subject: sched/fair: Exclude delayed-dequeued tasks from sum_nr_running
+CachyOS-Branch: sched
+
+# Delayed dequeue keeps a sleeping task on the CFS runqueue until its
+# accumulated lag is repaid. While such tasks remain accounted in
+# rq->nr_running, they are no longer runnable and are not eligible to
+# consume CPU time.
+#
+# update_sg_lb_stats() currently uses rq->nr_running when computing
+# sum_nr_running. As a result, delayed-dequeued tasks contribute to group
+# load statistics even though they are effectively sleeping. This can
+# inflate the apparent load of a group and influence load balancing
+# decisions.
+#
+# Other metrics collected by update_sg_lb_stats(), such as group_runnable
+# and h_nr_runnable, already focus on runnable work. Counting delayed
+# entities in sum_nr_running makes it inconsistent with the rest of the
+# load-balancing statistics.
+#
+# Exclude cfs_h_nr_delayed() tasks from sum_nr_running so that load
+# balancing decisions are based on runnable tasks rather than entities
+# waiting to complete delayed dequeue accounting.
+#
+# Signed-off-by: Srikar Dronamraju <srikar@linux.ibm.com>
+# Signed-off-by: Peter Zijlstra (Intel) <peterz@infradead.org>
+# Signed-off-by: Ingo Molnar <mingo@kernel.org>
+# Link: https://patch.msgid.link/20261120014946.1355234-6-srikar@linux.ibm.com
+# (cherry picked from commit 02846e7c35c5fa7700da2a55f517d477f4a0d1d4)
+---
+diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
+index 3bef2c70b27f..52d658c95f81 100644
+--- a/kernel/sched/fair.c
++++ b/kernel/sched/fair.c
+@@ -12242,7 +12242,7 @@ static inline void update_sg_lb_stats(struct lb_env *env,
+ 		sgs->group_runnable += cpu_runnable(rq);
+ 		sgs->sum_h_nr_running += rq->cfs.h_nr_runnable;
+ 
+-		nr_running = rq->nr_running;
++		nr_running = rq->nr_running - cfs_h_nr_delayed(rq);
+ 		sgs->sum_nr_running += nr_running;
+ 
+ 		if (cpu_overutilized(i))
