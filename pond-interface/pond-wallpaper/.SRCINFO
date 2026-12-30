@@ -1,6 +1,6 @@
 pkgbase = pond-wallpaper
 	pkgdesc = Wallpaper manager for Pond
-	pkgver = 0.3.0
+	pkgver = 0.4.0
 	pkgrel = 1
 	url = https://github.com/bflycomputer/pond-interface
 	arch = any
@@ -14,7 +14,7 @@ pkgbase = pond-wallpaper
 	depends = qt6-wayland
 	depends = quickshell
 	depends = zenity
-	source = pond-interface-f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz::https://github.com/bflycomputer/pond-interface/archive/f55da1332a490756dcf555d0c83fb3dea371be71.tar.gz
-	sha256sums = 242c42f956b28a2b45ffac6e878b1d848e414a639e8755ff9c233ef17ef00ca9
+	source = pond-interface-e9ef79e6d801af7dbe5c16f07785714ffcdc2207.tar.gz::https://github.com/bflycomputer/pond-interface/archive/e9ef79e6d801af7dbe5c16f07785714ffcdc2207.tar.gz
+	sha256sums = 52c5beb53ace066571232a18b9f9c1704f49848c2a54e364509f2d37ead86e2f
 
 pkgname = pond-wallpaper

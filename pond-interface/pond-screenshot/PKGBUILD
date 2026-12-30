@@ -1,14 +1,14 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-screenshot
-pkgver=0.1.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='Default screenshotting tool for Pond'
 arch=('x86_64')
 url='https://github.com/bflycomputer/pond-interface'
 license=('BSD-3-Clause')
 depends=(
-  'niri>=26.04'
+  'niri'
   'python'
   'qt6-declarative>=6.11'
   'qt6-svg'
@@ -18,9 +18,9 @@ depends=(
   'wl-clipboard'
 )
 makedepends=('cmake' 'ninja')
-_commit=0c97b8416b9ae2559125706adce4837c616119d2
+_commit=e9ef79e6d801af7dbe5c16f07785714ffcdc2207
 source=("pond-interface-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('83800a45bca6b0ef2d6a2b180fb60bdae851363260db4dd885c81e5efd5cd299')
+sha256sums=('52c5beb53ace066571232a18b9f9c1704f49848c2a54e364509f2d37ead86e2f')
 
 build() {
   cmake -S "$srcdir/pond-interface-$_commit/screenshot/native" -B "$srcdir/build" -G Ninja \

@@ -11,8 +11,21 @@ migrate_timezone_sudoers() {
     fi
 }
 
+migrate_screenshot_path() {
+    local user
+    for user in $(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' /etc/passwd); do
+        runuser -l "$user" -s /bin/sh -c '
+            grep -qsx "screenshot-path null" ~/.config/niri/cfg/misc.kdl || exit 0
+            sed -i --follow-symlinks "s|^screenshot-path null$|screenshot-path \"~/Pictures/Screenshots/Screenshot %Y-%m-%d %-I.%M.%S %p.png\"|" ~/.config/niri/cfg/misc.kdl
+        '
+    done
+}
+
 post_upgrade() {
     if (( $(vercmp "$2" 0.1.4) < 0 )); then
         migrate_timezone_sudoers
+    fi
+    if (( $(vercmp "$2" 0.3.2) < 0 )); then
+        migrate_screenshot_path
     fi
 }

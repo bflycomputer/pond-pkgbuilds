@@ -1,7 +1,7 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-shell
-pkgver=0.3.1
+pkgver=0.3.2
 pkgrel=1
 pkgdesc='Pond desktop shell for niri'
 arch=('any')
@@ -48,9 +48,9 @@ backup=(
   'etc/xdg/gtk-4.0/settings.ini'
 )
 
-_commit=7438954f7788082409d0ceb2b57d25d84a77cb7c
+_commit=e11217e53ad0753caf9f4d2eeeb034c2ab0b961e
 source=("pond-interface-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('efc85fc7ef6daa2bcee9dbd295d02b4c96754699bfeb46a63788641741544793')
+sha256sums=('d84782743f10bf14ff4da5629aeab2e2752959fe8893a210fd3dcc18a34871a7')
 
 package() {
   cd "pond-interface-$_commit"
