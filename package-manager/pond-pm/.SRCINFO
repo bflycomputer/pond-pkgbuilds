@@ -1,12 +1,13 @@
 pkgbase = pond-pm
-	pkgdesc = TUI for managing packages on Pond
+	pkgdesc = Pond package manager and graphical Flatpak reference installer
 	pkgver = 0.3.3
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/bflycomputer/package-manager
 	install = pond-pm.install
 	arch = x86_64
 	arch = aarch64
 	license = BSD-3-Clause
+	checkdepends = desktop-file-utils
 	makedepends = cargo
 	makedepends = git
 	makedepends = pkgconf
@@ -17,16 +18,22 @@ pkgbase = pond-pm
 	depends = glib2
 	depends = glibc
 	depends = gcc-libs
+	depends = gnupg
+	depends = gtk4
+	depends = libadwaita
 	depends = networkmanager
+	depends = ostree
 	depends = pacman-contrib
 	depends = paru
 	depends = polkit
+	depends = python
+	depends = python-gobject
 	depends = sudo
 	depends = systemd
 	depends = util-linux
 	depends = zstd
 	options = !lto
-	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=ed3188a94960227bee9ef3cf9afbe4c5eca61c78
+	source = package-manager::git+https://github.com/bflycomputer/package-manager.git#commit=748eccccabebb1c05c08fcb91364c0e2bec81b56
 	sha256sums = SKIP
 
 pkgname = pond-pm

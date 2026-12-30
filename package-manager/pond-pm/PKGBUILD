@@ -2,17 +2,18 @@
 
 pkgname=pond-pm
 pkgver=0.3.3
-pkgrel=1
-pkgdesc='TUI for managing packages on Pond'
+pkgrel=2
+pkgdesc='Pond package manager and graphical Flatpak reference installer'
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/package-manager'
 license=('BSD-3-Clause')
-depends=('coreutils' 'curl' 'findutils' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'networkmanager' 'pacman-contrib' 'paru' 'polkit' 'sudo' 'systemd' 'util-linux' 'zstd')
+depends=('coreutils' 'curl' 'findutils' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'gnupg' 'gtk4' 'libadwaita' 'networkmanager' 'ostree' 'pacman-contrib' 'paru' 'polkit' 'python' 'python-gobject' 'sudo' 'systemd' 'util-linux' 'zstd')
 makedepends=('cargo' 'git' 'pkgconf')
+checkdepends=('desktop-file-utils')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
 install=pond-pm.install
-_commit=ed3188a94960227bee9ef3cf9afbe4c5eca61c78
+_commit=748eccccabebb1c05c08fcb91364c0e2bec81b56
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
@@ -31,6 +32,8 @@ check() {
   cd package-manager
   export CARGO_TARGET_DIR="$srcdir/target"
   cargo test --release --frozen -p pm -p libpm
+  desktop-file-validate flatpakref-gui/*.desktop
+  flatpakref-gui/run.sh
 }
 
 package() {
@@ -49,6 +52,10 @@ package() {
   install -m440 /dev/stdin "$pkgdir/etc/sudoers.d/10-pm-prepare-update" \
     <<< '%wheel ALL=(root) NOPASSWD: /usr/bin/systemctl enable --now pm-prepare-update.timer, /usr/bin/systemctl disable --now pm-prepare-update.timer pm-prepare-update.service'
   install -Dm644 icons/*.webp -t "$pkgdir/usr/share/pond-pm/icons"
+  install -Dm755 flatpakref-gui/app.py -t "$pkgdir/usr/lib/pond-flatpakref"
+  install -Dm644 flatpakref-gui/backend.py -t "$pkgdir/usr/lib/pond-flatpakref"
+  ln -s /usr/lib/pond-flatpakref/app.py "$pkgdir/usr/bin/pond-flatpakref"
+  install -Dm644 flatpakref-gui/so.butterfly.pond.FlatpakRef.desktop -t "$pkgdir/usr/share/applications"
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
   install -Dm644 libpm/LICENSES/* -t "$pkgdir/usr/share/licenses/$pkgname"
 }
