@@ -1,18 +1,18 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-pm
-pkgver=0.3.2
+pkgver=0.3.3
 pkgrel=1
 pkgdesc='TUI for managing packages on Pond'
 arch=('x86_64' 'aarch64')
 url='https://github.com/bflycomputer/package-manager'
 license=('BSD-3-Clause')
-depends=('coreutils' 'findutils' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'pacman-contrib' 'paru' 'polkit' 'util-linux')
+depends=('coreutils' 'curl' 'findutils' 'flatpak' 'glib2' 'glibc' 'gcc-libs' 'networkmanager' 'pacman-contrib' 'paru' 'polkit' 'sudo' 'systemd' 'util-linux' 'zstd')
 makedepends=('cargo' 'git' 'pkgconf')
 # Rust's lld cannot link GCC LTO objects from the bundled C libraries.
 options=('!lto')
 install=pond-pm.install
-_commit=5c76af7ce98f9b9835ffe0f2ed513fad9d49cb75
+_commit=ed3188a94960227bee9ef3cf9afbe4c5eca61c78
 source=("package-manager::git+$url.git#commit=$_commit")
 sha256sums=('SKIP')
 
@@ -35,11 +35,19 @@ check() {
 
 package() {
   cd package-manager
-  install -Dm755 "$srcdir/target/release/pm" pm-root -t "$pkgdir/usr/bin"
+  install -Dm755 "$srcdir/target/release/pm" libpm/pm-root -t "$pkgdir/usr/bin"
   sed -i '/^shift$/a [ "$command" = nix ] && set -- --option http2 false "$@"' "$pkgdir/usr/bin/pm-root" # Temporary: curl/curl#24411
-  install -Dm644 so.butterfly.pond.install.policy -t "$pkgdir/usr/share/polkit-1/actions"
-  install -Dm644 so.butterfly.pond.install.rules -t "$pkgdir/usr/share/polkit-1/rules.d"
-  install -Dm644 pond-nix-store.conf -t "$pkgdir/usr/lib/tmpfiles.d"
+  install -Dm644 libpm/polkit/*.policy -t "$pkgdir/usr/share/polkit-1/actions"
+  install -Dm644 libpm/polkit/*.rules -t "$pkgdir/usr/share/polkit-1/rules.d"
+  install -Dm644 libpm/nix/pond-nix-store.conf -t "$pkgdir/usr/lib/tmpfiles.d"
+  install -d "$pkgdir/usr/share/pond-pm"
+  cp -r libpm/pacman "$pkgdir/usr/share/pond-pm"
+  install -Dm644 pm/pm-prepare-update.{service,timer} -t "$pkgdir/usr/lib/systemd/system"
+  install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/system-preset/50-pond-pm.preset" \
+    <<< 'enable pm-prepare-update.timer'
+  install -dm750 "$pkgdir/etc/sudoers.d"
+  install -m440 /dev/stdin "$pkgdir/etc/sudoers.d/10-pm-prepare-update" \
+    <<< '%wheel ALL=(root) NOPASSWD: /usr/bin/systemctl enable --now pm-prepare-update.timer, /usr/bin/systemctl disable --now pm-prepare-update.timer pm-prepare-update.service'
   install -Dm644 icons/*.webp -t "$pkgdir/usr/share/pond-pm/icons"
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
   install -Dm644 libpm/LICENSES/* -t "$pkgdir/usr/share/licenses/$pkgname"

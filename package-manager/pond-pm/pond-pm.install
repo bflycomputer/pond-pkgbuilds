@@ -9,6 +9,13 @@ migrate_aur_clones() {
   done
 }
 
+post_install() {
+  systemctl preset pm-prepare-update.timer
+}
+
 post_upgrade() {
   migrate_aur_clones
+  if (( $(vercmp "$2" 0.3.3) < 0 )); then
+    systemctl preset pm-prepare-update.timer
+  fi
 }
