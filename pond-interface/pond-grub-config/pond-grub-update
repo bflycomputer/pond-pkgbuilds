@@ -2,6 +2,10 @@
 # The one way the Pond boot menu is regenerated: kernel updates, theme updates
 # and the first boot all run this.
 set -e
+if [ "${1-}" = kernel ]; then
+  listed=$(grep -o 'vmlinuz-[^ ]*' /boot/grub/grub.cfg | sort -u)
+  [ "$listed" = "$(ls /boot | grep '^vmlinuz-' | sort)" ] && exit
+fi
 mkdir -p /boot/grub
 grub-mkconfig -o /boot/grub/grub.cfg
 # GRUB titles entries "<distributor> Linux, with Linux <kernel>"; Pond's are shorter.
