@@ -1,7 +1,7 @@
 # Maintainer: Ammar Hossain <ammar@butterfly.so>
 
 pkgname=pond-lockscreen
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc='Pond session lock and SDDM greeter'
 arch=('x86_64')
@@ -20,6 +20,7 @@ depends=(
   'qt6-svg'
   'qt6-wayland'
   'quickshell>=0.3.1'
+  'socat'
   'systemd'
   'ttf-onest'
   'wayland'
@@ -28,9 +29,9 @@ depends=(
 )
 makedepends=('cmake' 'ninja')
 
-_commit=e9ef79e6d801af7dbe5c16f07785714ffcdc2207
+_commit=230f3fda6067d7f44fc54732d13ecc9762bacb51
 source=("pond-interface-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('52c5beb53ace066571232a18b9f9c1704f49848c2a54e364509f2d37ead86e2f')
+sha256sums=('a27336a84e81470cd04e455654d739efcf76db77d128148c0cec1b46bf669f1e')
 
 build() {
   cmake -S "pond-interface-$_commit" -B build -G Ninja \
